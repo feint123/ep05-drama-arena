@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
-  <link rel="stylesheet" href="./styles.9faf8d56.css" />
+  <link rel="stylesheet" href="./styles.6afdbe20.css" />
 </head>
 <body>
   <div id="app">
@@ -18,9 +18,14 @@
         <div class="hud-row">
           <div class="hud-hp-wrap">
             <span id="hudActBadge" class="hud-badge">EP 01</span>
-            <div class="hp-bar-track">
-              <div id="hudHpFill" class="hp-bar-fill"></div>
-              <span id="hudHpText" class="hp-bar-text">165 / 165</span>
+            <div class="hp-rage-stack">
+              <div class="hp-bar-track">
+                <div id="hudHpFill" class="hp-bar-fill"></div>
+                <span id="hudHpText" class="hp-bar-text">165 / 165</span>
+              </div>
+              <div class="hp-inline-rage" title="怒气能量">
+                <div id="hudInlineRageFill" class="hp-inline-rage-fill"></div>
+              </div>
             </div>
           </div>
 
@@ -29,6 +34,7 @@
             <div class="hud-timer-line">
               <strong id="hudTimer" class="hud-timer-val">00:00</strong>
               <span class="hud-hype-chip">爽度 <b id="hudHype">0</b></span>
+              <span id="hudEcoDexChip" class="hud-ecodex-chip" title="宝可梦式生态灵宠图鉴"></span>
             </div>
             <span id="hudWeather" class="hud-weather-pill">婚礼花瓣雨</span>
           </div>
@@ -36,6 +42,7 @@
           <div class="hud-right-box">
             <span id="hudWaveChip" class="hud-kill-chip">第1/2波</span>
             <span id="hudKillChip" class="hud-kill-chip kills"></span>
+            <button id="radarBtn" class="hud-ico-btn voxel-btn" type="button" title="折叠/展开小地图雷达 (快捷键 M)"></button>
             <button id="soundBtn" class="hud-ico-btn voxel-btn" type="button" title="音效开关"></button>
             <button id="pauseBtn" class="hud-ico-btn voxel-btn" type="button" title="暂停"></button>
           </div>
@@ -188,7 +195,8 @@
 
       <div class="action-pad">
         <div class="tactical-util-row">
-          <button id="btnMount" class="util-pill mount voxel-btn" type="button" title="靠近3D坐骑骑乘或召唤 (快捷键 F)"></button>
+          <button id="btnInteract" class="util-pill interact voxel-btn" type="button" title="收服萌宠 / 拾取武器 / 房间互动 (快捷键 E)"></button>
+          <button id="btnMount" class="util-pill mount voxel-btn" type="button" title="靠近2D像素坐骑骑乘或召唤 (快捷键 F)"></button>
           <button id="btnSwitchWeapon" class="util-pill weapon voxel-btn" type="button" title="切换已拾取的武器匣装备 (快捷键 Tab / R)"></button>
           <button id="btnAutoAtk" class="auto-atk-pill is-on voxel-btn" type="button"></button>
         </div>
@@ -375,6 +383,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.a0c0dc1f.js"></script>
+  <script type="module" src="./src/main.eb52d365.js"></script>
 </body>
 </html>
