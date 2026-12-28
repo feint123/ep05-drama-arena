@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>武器手感测试场 · PixelModularPoseRig V14</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070B14; color: #F8FAFC;
+      font-family: "PingFang SC", system-ui, -apple-system, sans-serif;
+    }
+    #sandboxCanvas {
+      display: block; width: 100vw; height: 100vh;
+      image-rendering: pixelated; cursor: crosshair;
+    }
+
+    /* Top HUD */
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 20;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .title-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    }
+    .badge {
+      background: #0284C7; color: #FFFFFF; font-weight: 800;
+      font-size: 11px; padding: 2px 7px; border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .title-text { font-weight: 800; font-size: 15px; color: #F8FAFC; }
+    .sub-hint { font-size: 12px; color: #94A3B8; line-height: 1.5; }
+    .sub-hint kbd {
+      background: #1E293B; border: 1px solid #475569; border-radius: 4px;
+      padding: 1px 5px; font-size: 11px; color: #FACC15; font-family: monospace;
+    }
+
+    /* Telemetry Box */
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, auto); gap: 8px 16px;
+      font-size: 12px; align-items: center;
+    }
+    .stat-k { color: #94A3B8; font-size: 11px; display: block; }
+    .stat-v { color: #38BDF8; font-weight: 800; font-family: monospace; font-size: 14px; }
+    .stat-v.gold { color: #FACC15; }
+    .stat-v.green { color: #34D399; }
+
+    /* Right Controls Drawer */
+    .right-controls {
+      position: fixed; top: 96px; right: 12px; width: 224px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 20;
+    }
+    .ctrl-group-title {
+      font-size: 11px; font-weight: 700; color: #94A3B8;
+      text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px;
+    }
+    .btn-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    .btn-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .pill-btn {
+      background: #1E293B; border: 1.5px solid #334155; color: #E2E8F0;
+      border-radius: 6px; padding: 6px 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.12s ease; text-align: center;
+    }
+    .pill-btn:hover { border-color: #38BDF8; color: #FFFFFF; background: #273549; }
+    .pill-btn.active {
+      background: #0284C7; border-color: #7DD3FC; color: #FFFFFF;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .pill-btn.danger.active {
+      background: #BE123C; border-color: #FDA4AF;
+    }
+
+    /* Bottom Weapon & Move Dock */
+    .bottom-dock {
+      position: fixed; bottom: 12px; left: 12px; right: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      pointer-events: none; z-index: 20;
+    }
+    .moves-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      pointer-events: auto;
+    }
+    .move-chip {
+      background: rgba(15, 23, 42, 0.9); border: 1.5px solid #475569;
+      color: #E2E8F0; border-radius: 999px; padding: 4px 12px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.1s ease;
+    }
+    .move-chip:hover { border-color: #FACC15; color: #FEF08A; }
+    .move-chip.playing {
+      background: #F59E0B; border-color: #FEF08A; color: #090D16;
+      transform: scale(1.06);
+    }
+    .weapon-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #334155; border-radius: 12px;
+      padding: 8px 10px; pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      max-width: 1120px;
+    }
+    .wep-btn {
+      display: flex; flex-direction: column; align-items: center;
+      min-width: 82px; padding: 6px 10px; border-radius: 8px;
+      background: #1E293B; border: 1.5px solid #334155;
+      color: #CBD5E1; cursor: pointer; transition: all 0.12s ease;
+    }
+    .wep-btn:hover { border-color: #38BDF8; transform: translateY(-2px); color: #FFFFFF; }
+    .wep-btn.active {
+      background: linear-gradient(180deg, #0369A1 0%, #0F172A 100%);
+      border-color: #38BDF8; color: #FFFFFF;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    }
+    .wep-key {
+      font-size: 10px; font-family: monospace; color: #FACC15;
+      background: rgba(9, 13, 22, 0.65); padding: 1px 5px; border-radius: 4px;
+      margin-bottom: 3px;
+    }
+    .wep-name { font-size: 12px; font-weight: 800; }
+    .wep-tag { font-size: 10px; color: #94A3B8; margin-top: 1px; }
+    .wep-btn.active .wep-tag { color: #BAE6FD; }
+  </style>
+</head>
+<body>
+  <canvas id="sandboxCanvas"></canvas>
+
+  <div class="top-bar">
+    <div class="panel">
+      <div class="title-row">
+        <span class="badge">V14 手感测试场</span>
+        <span class="title-text">像素骨骼 · 物理布料 · 全武器自由切换</span>
+        <a href="./index.html" style="color:#38BDF8;font-size:12px;text-decoration:none;margin-left:6px;">← 返回正篇</a>
+      </div>
+      <div class="sub-hint">
+        <kbd>WASD</kbd> 移动 · <kbd>Shift</kbd> 疾跑 · <kbd>左键 / J</kbd> 连招攻击 ·
+        <kbd>K / Space</kbd> 闪避/防反 · <kbd>L / Q</kbd> 大招 · <kbd>1-0</kbd> 秒切武器
+      </div>
+    </div>
+
+    <div class="panel telemetry">
+      <div><span class="stat-k">当前武器</span><span id="statWeapon" class="stat-v gold">青云灵剑</span></div>
+      <div><span class="stat-k">当前动作</span><span id="statClip" class="stat-v">idle</span></div>
+      <div><span class="stat-k">连击 / 朝向</span><span id="statCombo" class="stat-v green">0 HIT · down_side</span></div>
+      <div><span class="stat-k">缩放 / 风场</span><span id="statEnv" class="stat-v">1.4x · 微风</span></div>
+    </div>
+  </div>
+
+  <div class="right-controls">
+    <div class="panel">
+      <div class="ctrl-group-title">镜头放大 (观察像素布料/次像素)</div>
+      <div class="btn-grid cols-3" id="zoomBtns">
+        <button class="pill-btn" data-zoom="1.0">1.0x</button>
+        <button class="pill-btn active" data-zoom="1.4">1.4x</button>
+        <button class="pill-btn" data-zoom="2.0">2.0x</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ctrl-group-title">风力测试 (2D 布料 & 飘带)</div>
+      <div class="btn-grid cols-3" id="windBtns">
+        <button class="pill-btn active" data-wind="20">微风</button>
+        <button class="pill-btn" data-wind="65">强风</button>
+        <button class="pill-btn" data-wind="120">狂风</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ctrl-group-title">实时换装 (保留当前武器)</div>
+      <div class="btn-grid" id="robeBtns">
+        <button class="pill-btn active" data-robe="auto">武器默认</button>
+        <button class="pill-btn" data-robe="hanfu_wide">汉服长袍</button>
+        <button class="pill-btn" data-robe="trench_suit">分叉风衣</button>
+        <button class="pill-btn" data-robe="tactical_parka">战术大衣</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ctrl-group-title">战损 & 木桩控制</div>
+      <div class="btn-grid">
+        <button class="pill-btn danger" id="btnToggleDamage">衣摆破损: 关</button>
+        <button class="pill-btn" id="btnDummyAttack">木桩反击: 关</button>
+        <button class="pill-btn" id="btnResetDummies" style="grid-column: span 2;">重置木桩 & 血量</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="moves-bar" id="movesBar"></div>
+    <div class="weapon-bar" id="weaponBar"></div>
+  </div>
+
+  <script type="module" src="./src/sandbox.c7ff9052.js"></script>
+</body>
+</html>

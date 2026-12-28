@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
+  <link rel="stylesheet" href="./styles.9faf8d56.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="glCanvas" class="gl-canvas"></canvas>
+    <canvas id="gameCanvas"></canvas>
+    <div id="screenFx" class="screen-fx"></div>
+
+    <!-- 16-bit 3D体素风顶部战斗 HUD（含漫剧 BOSS 接管条） -->
+    <header id="hudTop" class="hud-top hidden">
+      <div class="hud-normal-layer">
+        <div class="hud-row">
+          <div class="hud-hp-wrap">
+            <span id="hudActBadge" class="hud-badge">EP 01</span>
+            <div class="hp-bar-track">
+              <div id="hudHpFill" class="hp-bar-fill"></div>
+              <span id="hudHpText" class="hp-bar-text">165 / 165</span>
+            </div>
+          </div>
+
+          <div class="hud-timer-box">
+            <span id="hudActName" class="hud-mode-tag">第1集 · 豪门订婚宴</span>
+            <div class="hud-timer-line">
+              <strong id="hudTimer" class="hud-timer-val">00:00</strong>
+              <span class="hud-hype-chip">爽度 <b id="hudHype">0</b></span>
+            </div>
+            <span id="hudWeather" class="hud-weather-pill">婚礼花瓣雨</span>
+          </div>
+
+          <div class="hud-right-box">
+            <span id="hudWaveChip" class="hud-kill-chip">第1/2波</span>
+            <span id="hudKillChip" class="hud-kill-chip kills"></span>
+            <button id="soundBtn" class="hud-ico-btn voxel-btn" type="button" title="音效开关"></button>
+            <button id="pauseBtn" class="hud-ico-btn voxel-btn" type="button" title="暂停"></button>
+          </div>
+        </div>
+
+        <div class="xp-bar-track" title="本波清场进度">
+          <div id="hudWaveFill" class="xp-bar-fill"></div>
+        </div>
+
+        <div class="hud-sub-row">
+          <div class="fever-wrap">
+            <span class="fever-tag">怒气</span>
+            <div class="fever-track">
+              <div id="hudRageFill" class="fever-fill"></div>
+              <span id="hudRageText" class="fever-text">30%</span>
+            </div>
+          </div>
+          <div id="hudGoldfingers" class="goldfinger-strip"></div>
+          <span id="hudCombo" class="combo-pill hidden">0 HIT</span>
+        </div>
+      </div>
+
+      <!-- 漫剧 BOSS 接管条 -->
+      <div id="bossHud" class="boss-bar-wrap hidden">
+        <div class="boss-comic-hazard"></div>
+        <div class="boss-inner">
+          <div class="boss-head-row">
+            <div class="boss-portrait-box">
+              <img id="bossPortrait" class="pixel-img" alt="BOSS" />
+            </div>
+            <div class="boss-name-block">
+              <div class="boss-title-line">
+                <strong id="bossName" class="boss-name">反派 BOSS</strong>
+                <span id="bossComicStamp" class="boss-comic-stamp">BOSS 来袭!</span>
+              </div>
+              <div class="boss-phase-row">
+                <div class="boss-phase-pips" id="bossPhasePips">
+                  <span class="pip is-active" data-p="1">I</span>
+                  <span class="pip" data-p="2">II</span>
+                  <span class="pip" data-p="3">III</span>
+                </div>
+                <span id="bossHpText" class="boss-hp-num">1700 / 1700</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="boss-track">
+            <div id="bossHpGhost" class="boss-ghost"></div>
+            <div id="bossHpFill" class="boss-fill"></div>
+            <span class="boss-phase-notch" style="left: 33.3%"></span>
+            <span class="boss-phase-notch" style="left: 66.6%"></span>
+          </div>
+
+          <div id="bossPoiseRow" class="boss-poise-row">
+            <span class="poise-label">破防韧性</span>
+            <div class="boss-poise-track">
+              <div id="bossPoiseFill" class="boss-poise-fill"></div>
+            </div>
+            <span id="bossPoiseText" class="poise-val">240 / 240</span>
+          </div>
+
+          <div class="boss-mini-status">
+            <span class="mini-hp-label">主角 HP</span>
+            <div class="mini-hp-track">
+              <div id="bossMiniHpFill" class="mini-hp-fill"></div>
+              <span id="bossMiniHpText" class="mini-hp-text">165/165</span>
+            </div>
+            <span id="bossMiniRage" class="mini-rage-pill">怒气 30%</span>
+            <button id="bossPauseBtn" class="hud-ico-btn mini voxel-btn" type="button" title="暂停"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 规则怪谈专属：血字实时规则条 -->
+      <div id="ruleBanner" class="rule-banner hidden">
+        <span class="rule-tag">404 血字规则</span>
+        <strong id="ruleBannerText"></strong>
+      </div>
+
+      <!-- 自由漫游模式专属：三大世界切换与进店打卡导览栏 -->
+      <div id="freeRoamBar" class="free-roam-bar hidden">
+        <span id="roamTagBadge" class="roam-tag">自由漫游</span>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_urban_reborn" data-icon="city">都市商业街</button>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_xianxia_sys" data-icon="mountain">青云仙宗</button>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_rule_horror" data-icon="lantern">404怪谈区</button>
+        <button id="roamSpotBtn" class="roam-pill spot voxel-btn" type="button">进店/景点打卡</button>
+        <button id="roamToStoryBtn" class="roam-pill story voxel-btn" type="button">切回开拍</button>
+      </div>
+    </header>
+
+    <!-- 幕间横幅提示 -->
+    <div id="actBanner" class="act-banner hidden">
+      <strong id="actBannerTitle"></strong>
+      <span id="actBannerSub"></span>
+    </div>
+
+    <!-- 漫剧分镜 Cut-in -->
+    <div id="dramaCutin" class="drama-cutin hidden">
+      <div class="cutin-inner">
+        <img id="cutinImg" class="pixel-img cutin-img" alt="" />
+        <div class="cutin-copy">
+          <span id="cutinKicker" class="cutin-kicker">SIGNATURE ULTIMATE</span>
+          <strong id="cutinTitle" class="cutin-title"></strong>
+          <p id="cutinQuote" class="cutin-quote"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 漫剧实时剧情字幕条 -->
+    <div id="dramaSubtitle" class="drama-subtitle hidden" aria-live="polite">
+      <span id="subSpeaker" class="sub-speaker">豪门大少</span>
+      <p id="subText" class="sub-text"></p>
+    </div>
+
+    <!-- 动效配音台词演出剧场 -->
+    <section id="dramaTheater" class="drama-theater hidden" aria-live="polite">
+      <div class="theater-top-bar">
+        <span id="theaterEpTag" class="theater-ep-tag">CH-01 · 第 01 集</span>
+        <div id="theaterProgress" class="theater-progress"></div>
+        <button id="theaterSkipBtn" class="theater-skip-btn voxel-btn" type="button">跳过演出</button>
+      </div>
+
+      <div id="theaterStage" class="theater-stage">
+        <div id="theaterLeft" class="theater-actor left">
+          <img id="theaterLeftImg" class="pixel-img theater-portrait" alt="主角" />
+          <span id="theaterLeftName" class="actor-plate">主角</span>
+        </div>
+
+        <div id="theaterStamp" class="theater-stamp hidden">啪!! 退婚书</div>
+
+        <div id="theaterRight" class="theater-actor right">
+          <img id="theaterRightImg" class="pixel-img theater-portrait" alt="反派" />
+          <span id="theaterRightName" class="actor-plate">反派</span>
+        </div>
+      </div>
+
+      <div id="theaterBox" class="theater-dialog-box voxel-panel">
+        <div class="theater-dialog-head">
+          <span id="theaterSpeaker" class="theater-speaker">苏家大少</span>
+          <span id="theaterVoicePill" class="theater-voice-pill">3D 实景片场运镜 · 语音演出</span>
+        </div>
+        <p id="theaterText" class="theater-text"></p>
+        <div id="theaterNextHint" class="theater-next-hint">点击屏幕任意位置 / 空格切换镜头</div>
+      </div>
+    </section>
+
+    <!-- 手机轻量单手/双指操作区 -->
+    <div id="controlsLayer" class="controls-layer hidden">
+      <span class="fullscreen-drag-hint">全屏拖动走位 / WASD · E拾取 · Tab换武 · F骑乘</span>
+
+      <div class="action-pad">
+        <div class="tactical-util-row">
+          <button id="btnMount" class="util-pill mount voxel-btn" type="button" title="靠近3D坐骑骑乘或召唤 (快捷键 F)"></button>
+          <button id="btnSwitchWeapon" class="util-pill weapon voxel-btn" type="button" title="切换已拾取的武器匣装备 (快捷键 Tab / R)"></button>
+          <button id="btnAutoAtk" class="auto-atk-pill is-on voxel-btn" type="button"></button>
+        </div>
+        <div class="action-btn-row">
+          <button id="btnUlt" class="act-btn ult disabled" type="button">
+            <strong id="btnUltLabel">大招</strong>
+            <small>满怒释放</small>
+          </button>
+          <button id="btnDash" class="act-btn dash" type="button">
+            <strong id="btnDashLabel">闪避防反</strong>
+            <small>红光反杀</small>
+          </button>
+          <button id="btnAttack" class="act-btn atk compact" type="button">
+            <strong id="btnAttackLabel">连招</strong>
+            <small>J 补刀</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- V32：GTA5 切换主角式卫星三级拉升/俯冲战术遥测取景层 -->
+    <div id="gtaSwitchOverlay" class="gta-switch-overlay hidden" aria-hidden="true">
+      <div class="gta-corner tl"></div>
+      <div class="gta-corner tr"></div>
+      <div class="gta-corner bl"></div>
+      <div class="gta-corner br"></div>
+      <div class="gta-reticle-ring">
+        <span id="gtaReticleIcon" class="gta-reticle-ico"></span>
+      </div>
+      <div class="gta-telemetry-top voxel-panel">
+        <span id="gtaStatusBadge" class="gta-status-badge"></span>
+        <span id="gtaAltBadge" class="gta-alt-badge">ALT 106M</span>
+      </div>
+      <div class="gta-telemetry-bottom voxel-panel">
+        <strong id="gtaDistrictText" class="gta-district-text">江城繁华商业街区</strong>
+        <span id="gtaCoordsText" class="gta-coords-text">X:020m · Z:016m</span>
+      </div>
+    </div>
+
+    <!-- V32：打败关底 Boss / 主角阵亡 2.35:1 实时 3D 电影运镜演出层 -->
+    <div id="finaleCinemaOverlay" class="finale-cinema-overlay hidden" aria-live="polite">
+      <div class="finale-letterbox-top">
+        <span id="finaleKickerPill" class="finale-kicker-pill"></span>
+        <span class="finale-skip-hint">点击屏幕跳过特写</span>
+      </div>
+      <div class="finale-letterbox-bottom">
+        <strong id="finaleBannerTitle" class="finale-banner-title"></strong>
+        <p id="finaleBannerSub" class="finale-banner-sub"></p>
+      </div>
+    </div>
+
+    <!-- V32：上帝视角微缩沙盘 3D 像素艺术片场录像厅主界面（全面适配 Toy 安全区） -->
+    <section id="startOverlay" class="lobby-3d-overlay">
+      <div id="lobbyPortalFlash" class="lobby-portal-flash"></div>
+
+      <!-- 顶部 3D 霓虹场记灯箱栏 -->
+      <header class="lobby-top-deck">
+        <div class="lobby-brand-plaque voxel-panel">
+          <span id="lobbyBrandIcon" class="brand-svg-badge"></span>
+          <div class="brand-titles">
+            <div class="brand-title-row">
+              <h1>夜猫 24H · 3D像素短剧片场</h1>
+              <span class="rec-live-pill"><i class="rec-led"></i>3D LIVE SET</span>
+            </div>
+            <p>上帝视角 16px/m 微缩沙盘摄影棚 · 15集高能反杀 · 全建筑可进</p>
+          </div>
+        </div>
+
+        <div class="lobby-util-group">
+          <button id="lobbySoundBtn" class="voxel-action-chip" type="button"></button>
+          <button id="lobbyRerollBtn" class="voxel-action-chip pink" type="button"></button>
+          <button id="lobbyCodexBtn" class="voxel-action-chip gold" type="button"></button>
+        </div>
+      </header>
+
+      <!-- 中部透明 3D 上帝视角沙盘视窗 + 左侧悬浮紧凑 3D 选角铭牌 -->
+      <div class="lobby-stage-window">
+        <aside class="lobby-cast-card voxel-panel">
+          <div class="cast-avatar-frame">
+            <img id="lobbyHeroAvatar" class="pixel-img" alt="当前主演" />
+            <span class="cast-turntable-tag">3D 转台选角</span>
+          </div>
+          <div class="cast-meta">
+            <div class="cast-name-line">
+              <strong id="lobbyHeroName">像素主角</strong>
+              <span id="lobbyHeroSeed" class="seed-tag">#DRAMA</span>
+            </div>
+            <p id="lobbySeriesQuote" class="cast-quote"></p>
+            <div id="lobbyWeaponTag" class="cast-weapon-line"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 底部 3D 体素录像带货架 + 5 碟机械弹出选集控制台 -->
+      <footer class="lobby-bottom-console voxel-panel">
+        <div class="console-top-row">
+          <div id="lobbySeriesTabs" class="series-voxel-tabs" role="tablist"></div>
+
+          <div class="console-cta-group">
+            <button id="lobbyFreeRoamBtn" class="btn-voxel emerald" type="button"></button>
+            <button id="lobbyPlayNowBtn" class="btn-voxel gold-primary" type="button"></button>
+          </div>
+        </div>
+
+        <div id="lobbyEpisodeDeck" class="episode-laserdisc-deck"></div>
+      </footer>
+    </section>
+
+    <!-- V31 电影级子弹时间 2选1 剧情分支演出层（零背景模糊，直透 0.065x 慢镜 3D 世界） -->
+    <div id="branchOverlay" class="cinema-choice-backdrop hidden">
+      <div class="cinema-letterbox-top">
+        <span id="branchCinemaTag" class="cinema-cam-pill"></span>
+        <span class="cinema-key-hint">悬停预览3D机位 · 按 [1] / [2] 秒选</span>
+      </div>
+
+      <div class="cinema-choice-stage">
+        <div class="cinema-prompt-header">
+          <span id="branchKicker" class="kicker-pill yellow">开场爽点抉择</span>
+          <h2 id="branchPrompt" class="cinema-prompt-title"></h2>
+        </div>
+        <div id="branchOptions" class="cinema-monolith-grid cols-2"></div>
+      </div>
+    </div>
+
+    <!-- V31 电影级子弹时间 系统金手指三选一觉醒层 -->
+    <div id="goldfingerOverlay" class="cinema-choice-backdrop hidden">
+      <div class="cinema-letterbox-top">
+        <span id="gfCinemaTag" class="cinema-cam-pill cyan"></span>
+        <span class="cinema-key-hint">悬停切换3D星盘气场 · 按 [1] [2] [3] 觉醒</span>
+      </div>
+
+      <div class="cinema-choice-stage">
+        <div class="cinema-prompt-header">
+          <span class="kicker-pill cyan">幕间清场 · 系统外挂觉醒</span>
+          <h2 class="cinema-prompt-title">选一块爽文金手指碑牌，迎战下一幕高能反转！</h2>
+        </div>
+        <div id="goldfingerOptions" class="cinema-monolith-grid cols-3"></div>
+      </div>
+    </div>
+
+    <!-- 暂停弹窗 -->
+    <div id="pauseOverlay" class="overlay-backdrop hidden">
+      <div class="arcade-card compact-card voxel-panel">
+        <h2>片场中场休息</h2>
+        <p class="sub-tip">已默认开启<strong>音游节拍自动连招</strong>：全屏任意位置拖动走位靠近反派即可按节拍挥招，看到红光 <strong>!</strong> 一键按【闪避防反】触发子弹时间反杀！</p>
+        <div class="btn-stack">
+          <button id="resumeBtn" class="btn-voxel gold-primary" type="button">继续开拍</button>
+          <button id="freeExplorePauseBtn" class="btn-voxel emerald" type="button">自由漫游本世界（全建筑可进）</button>
+          <button id="restartBtn" class="btn-voxel slate" type="button">重拍本集</button>
+          <button id="homeFromPauseBtn" class="btn-voxel slate" type="button">返回 3D 录像厅</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 杀青结算弹窗 -->
+    <div id="resultOverlay" class="overlay-backdrop hidden">
+      <div class="arcade-card result-card voxel-panel">
+        <div class="result-head">
+          <span id="resultTypeTag" class="kicker-pill yellow">正统爽文杀青</span>
+          <span id="resultBadge" class="rank-badge">SSS</span>
+        </div>
+        <h2 id="resultTitle" class="result-title">杀青大吉</h2>
+        <p id="resultDesc" class="result-desc"></p>
+        <div id="resultMetrics" class="metrics-grid"></div>
+        <div id="resultShareSlot"></div>
+        <div class="result-actions">
+          <button id="nextEpBtn" class="btn-voxel gold-primary" type="button">下一集</button>
+          <button id="replayEpBtn" class="btn-voxel slate" type="button">重刷本集</button>
+          <button id="backTheaterBtn" class="btn-voxel slate" type="button">回 3D 录像厅</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结局图鉴弹窗 -->
+    <div id="codexOverlay" class="overlay-backdrop hidden">
+      <div class="arcade-card codex-card voxel-panel">
+        <div class="codex-head">
+          <h3 id="codexHeading">三部爆款短剧 · 全 15 集杀青图鉴</h3>
+          <button id="closeCodexBtn" class="close-btn voxel-btn" type="button" aria-label="关闭"></button>
+        </div>
+        <div id="codexBody" class="codex-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
+  <script type="module" src="./src/main.a0c0dc1f.js"></script>
+</body>
+</html>
