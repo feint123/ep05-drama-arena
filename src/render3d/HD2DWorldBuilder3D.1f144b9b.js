@@ -42,7 +42,7 @@ import {
 } from './PropsAndBeasts3D.3202214a.js';
 import { EnterableBuildingManager3D } from './EnterableBuildings3D.d8edfa86.js';
 import { InteractiveLitGrass3D } from './InteractiveGrassAndCrowd3D.ff54384c.js';
-import { WaterPixelRaytracer3D } from './WaterPixelRaytracer3D.a0c38a42.js';
+import { WaterPixelRaytracer3D } from './WaterPixelRaytracer3D.ab41795e.js';
 import { MountainPeaks3D, getElevationPxAt } from './MountainPeaks3D.b1438b47.js';
 import { CritterEcologyManager3D } from './Critters3D.55ea5e8e.js';
 import {

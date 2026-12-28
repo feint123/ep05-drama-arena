@@ -6,7 +6,7 @@ import {
   PX_PER_UNIT,
   to3DX,
   to3DZ,
-} from '../HD2DWorldBuilder3D.425d797b.js';
+} from '../HD2DWorldBuilder3D.1f144b9b.js';
 import { getAlphaCutoutDepthMaterial } from '../PixelArtMaterial3D.18ff8549.js';
 import { getElevationPxAt } from '../MountainPeaks3D.b1438b47.js';
 import { buildMount3DGroup, animateMount3DGroup } from '../../game/MountSystem.76630a6d.js';

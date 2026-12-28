@@ -18,7 +18,7 @@ import {
   getNextEpisode,
 } from './data/episodes.cec169e1.js';
 import { DramaAudio } from './audio/DramaAudio.2862bba4.js';
-import { DramaEngine } from './game/DramaEngine.f8f26086.js';
+import { DramaEngine } from './game/DramaEngine.e544276a.js';
 import { LobbyStage3D } from './render3d/LobbyStage3D.9bba8cba.js';
 import { svgIcon } from './ui/SvgIcons.0f93ccef.js';
 import { createEndingProgressStore } from './ui/EndingProgressStore.cde2c512.js';

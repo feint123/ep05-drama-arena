@@ -2,7 +2,7 @@
  * DynamicLighting3D — 场景全局光照配置与 6 路动态 3D 点光源优先级调度器
  */
 import * as THREE from '../../../vendor/three.module.76dea815.js';
-import { PX_PER_UNIT, to3DX, to3DZ } from '../HD2DWorldBuilder3D.425d797b.js';
+import { PX_PER_UNIT, to3DX, to3DZ } from '../HD2DWorldBuilder3D.1f144b9b.js';
 import { INTERIOR_CENTER_X, INTERIOR_CENTER_Y } from '../MultiFloorInterior3D.bc568b5e.js';
 
 export const DYNAMIC_3D_LIGHT_COUNT = 6;

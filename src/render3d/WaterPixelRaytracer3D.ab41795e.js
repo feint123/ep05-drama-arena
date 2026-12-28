@@ -2,6 +2,7 @@
  * WaterPixelRaytracer3D — V32 16px/m 纹素空间 3D 像素光追水池 + 物理光追多级飞瀑 + 水花飞溅系统
  */
 import * as THREE from '../../vendor/three.module.76dea815.js';
+import { WORLD_TEXEL_DENSITY } from './PixelArtMaterial3D.18ff8549.js';
 import {
   PX_PER_UNIT,
   MAX_RIPPLES,

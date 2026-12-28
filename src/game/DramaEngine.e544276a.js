@@ -9,7 +9,7 @@ import {
 } from '../../engine/index.286441c0.js';
 import { createDramaSpriteBank } from '../render/DramaSprites.fc11944e.js';
 import { SceneRenderer } from '../render/SceneRenderer.885227b2.js';
-import { HD2DRenderer } from '../render3d/HD2DRenderer.e6714e87.js';
+import { HD2DRenderer } from '../render3d/HD2DRenderer.c075cef0.js';
 import {
   ARENA_W,
   ARENA_H,

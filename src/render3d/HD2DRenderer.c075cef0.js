@@ -8,7 +8,7 @@ import {
   PX_PER_UNIT,
   to3DX,
   to3DZ,
-} from './HD2DWorldBuilder3D.425d797b.js';
+} from './HD2DWorldBuilder3D.1f144b9b.js';
 import * as HD2DTexModule from './HD2DTextures.e67b1d15.js';
 import * as PixelArtMatModule from './PixelArtMaterial3D.18ff8549.js';
 import * as GrassCrowdModule from './InteractiveGrassAndCrowd3D.ff54384c.js';
@@ -22,13 +22,13 @@ import {
   DYNAMIC_3D_LIGHT_COUNT,
   configureLightingForScene,
   syncDynamic3DLights,
-} from './renderer/DynamicLighting3D.58a08a71.js';
+} from './renderer/DynamicLighting3D.a38c5500.js';
 import {
   syncPlayerAndEnemies,
   syncMounts3D,
   syncTrafficAndRiders3D,
   syncVfx3D,
-} from './renderer/EntityAndVfxSync3D.fe01cd83.js';
+} from './renderer/EntityAndVfxSync3D.f7ef7ca0.js';
 
 const RECOVERY_BACKOFF_MS = [480, 1400, 2800, 5000];
 
