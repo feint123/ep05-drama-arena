@@ -1,0 +1,576 @@
+import {
+  BiliToySDK,
+  bindAutoPause,
+  injectSafeAreaStyles,
+  injectUiMotionStyles,
+  animateOverlayOpen,
+  loadOrCreatePlayerHero,
+  rerollPlayerHero,
+  renderHeroPortraitDataUrl,
+  mountResultShareBar,
+  createEngagementGate,
+} from '../engine/index.286441c0.js';
+import {
+  DRAMA_SERIES,
+  EPISODES,
+  getSeriesById,
+  getEpisodeById,
+  getNextEpisode,
+} from './data/episodes.cec169e1.js';
+import { DramaAudio } from './audio/DramaAudio.2862bba4.js';
+import { DramaEngine } from './game/DramaEngine.f8f26086.js';
+import { LobbyStage3D } from './render3d/LobbyStage3D.9bba8cba.js';
+import { svgIcon } from './ui/SvgIcons.0f93ccef.js';
+import { createEndingProgressStore } from './ui/EndingProgressStore.cde2c512.js';
+import { createSkitTheaterController } from './ui/SkitTheaterController.13d07393.js';
+import { createCinemaAndChoiceUi } from './ui/CinemaAndChoiceUi.ecbd9d5e.js';
+import { createHudController } from './ui/HudController.58feffdb.js';
+
+const sdk = new BiliToySDK({ gameId: 'ep05-drama-arena', linkedVideos: [], authorMid: '' });
+injectSafeAreaStyles();
+injectUiMotionStyles();
+sdk.bindSafeArea();
+
+const audio = new DramaAudio();
+const progressStore = createEndingProgressStore(sdk);
+
+// Core Canvas & Lobby / Modal DOM References
+const canvas = document.getElementById('gameCanvas');
+const startOverlay = document.getElementById('startOverlay');
+const lobbyPortalFlash = document.getElementById('lobbyPortalFlash');
+const lobbyBrandIcon = document.getElementById('lobbyBrandIcon');
+const lobbySoundBtn = document.getElementById('lobbySoundBtn');
+const lobbyRerollBtn = document.getElementById('lobbyRerollBtn');
+const lobbyCodexBtn = document.getElementById('lobbyCodexBtn');
+const lobbyHeroAvatar = document.getElementById('lobbyHeroAvatar');
+const lobbyHeroName = document.getElementById('lobbyHeroName');
+const lobbyHeroSeed = document.getElementById('lobbyHeroSeed');
+const lobbySeriesQuote = document.getElementById('lobbySeriesQuote');
+const lobbyWeaponTag = document.getElementById('lobbyWeaponTag');
+const lobbySeriesTabs = document.getElementById('lobbySeriesTabs');
+const lobbyEpisodeDeck = document.getElementById('lobbyEpisodeDeck');
+const lobbyFreeRoamBtn = document.getElementById('lobbyFreeRoamBtn');
+const lobbyPlayNowBtn = document.getElementById('lobbyPlayNowBtn');
+
+const pauseOverlay = document.getElementById('pauseOverlay');
+const resultOverlay = document.getElementById('resultOverlay');
+const nextEpBtn = document.getElementById('nextEpBtn');
+const codexOverlay = document.getElementById('codexOverlay');
+const closeCodexBtn = document.getElementById('closeCodexBtn');
+
+// Static Lobby & Modal SVG Icons
+closeCodexBtn.innerHTML = svgIcon('close');
+lobbyBrandIcon.innerHTML = svgIcon('clapper');
+document.getElementById('freeExplorePauseBtn').innerHTML = `${svgIcon('compass')} 自由漫游本世界（全建筑可进）`;
+document.getElementById('codexHeading').innerHTML = `${svgIcon('trophy')} 三部爆款短剧 · 全 15 集杀青图鉴`;
+
+let heroDna = loadOrCreatePlayerHero('toy_ep05_hero_seed_v1');
+let heroPortraitUrl = renderHeroPortraitDataUrl(heroDna, 96);
+
+let premiumUnlocked = false;
+let selectedSeriesId = DRAMA_SERIES[0].id;
+let activeEpisodeId = DRAMA_SERIES[0].episodes[0].id;
+let shareBarHandle = null;
+
+const cinemaUi = createCinemaAndChoiceUi({
+  getHeroPortraitUrl: () => heroPortraitUrl,
+});
+
+const hudUi = createHudController({
+  getSelectedSeriesId: () => selectedSeriesId,
+});
+
+let engine = null;
+
+const theaterUi = createSkitTheaterController({
+  audio,
+  getEngine: () => engine,
+  getHeroDna: () => heroDna,
+  getHeroPortraitUrl: () => heroPortraitUrl,
+});
+
+const seriesGate = createEngagementGate({
+  sdk,
+  rewardId: 'ep05_series_finale_pass',
+  rewardTitle: '解锁全部短剧 第 4~5 集高能大结局',
+  rewardDesc: '每部短剧前 3 集永久免费！关注或一键三连，立刻解锁全部 3 部爆款短剧的第 4 集高潮与第 5 集 BOSS 大结局。',
+  requirement: 'follow_or_triple',
+  onUnlock: () => {
+    premiumUnlocked = true;
+    renderLobby3DUi();
+  },
+});
+seriesGate.verify({ force: false }).then((r) => {
+  premiumUnlocked = Boolean(r?.unlocked);
+  renderLobby3DUi();
+});
+
+engine = new DramaEngine(canvas, {
+  audio,
+  heroDna,
+  onStartSkit: theaterUi.startSkitTheater,
+  onActBanner: cinemaUi.showActBanner,
+  onSubtitle: cinemaUi.showDramaSubtitle,
+  onCutin: cinemaUi.showDramaCutin,
+  onCinemaOverlay: cinemaUi.handleCinemaOverlay,
+  onRuleChange: cinemaUi.handleRuleChange,
+  onBranchChoice: cinemaUi.showBranchChoice,
+  onGoldfingerPick: cinemaUi.showGoldfingerPick,
+  onHudUpdate: hudUi.updateHud,
+  onEpisodeComplete: (res) => showResultScreen(res),
+});
+
+cinemaUi.bindFinaleSkip(() => {
+  engine?.finaleDirector?.skipIfAllowed?.();
+});
+
+// ==================== V32 God's-Eye Diorama Soundstage + GTA5 Satellite Switch Controller ====================
+const lobbyStage3D = new LobbyStage3D(engine.hd2d, {
+  audio,
+  seriesList: DRAMA_SERIES,
+  selectedSeriesId,
+  heroDna,
+  onGtaStep: cinemaUi.handleCinemaOverlay,
+  onLaunchReady: (payloadId, mode = 'episode') => {
+    startOverlay.classList.remove('is-gta-launching');
+    lobbyPortalFlash.classList.remove('is-active');
+    if (mode === 'freeroam') {
+      launchFreeExplore(payloadId, { useGtaEntrance: true });
+    } else {
+      launchEpisode(payloadId, { useGtaEntrance: true });
+    }
+  },
+});
+
+function triggerPortalDiveToEpisode(epId) {
+  audio.unlock();
+  audio.playClapperSlam?.();
+  audio.playDiscInsert();
+  const ep = getEpisodeById(epId);
+  startOverlay.classList.add('is-gta-launching');
+  lobbyStage3D.startGtaLaunch(epId, {
+    mode: 'episode',
+    district: ep ? `${ep.num} · ${ep.title}` : '3D 实景片场',
+    heroName: heroDna?.codename || '主演',
+  });
+}
+
+function triggerGtaDiveToFreeRoam(seriesId = selectedSeriesId) {
+  audio.unlock();
+  audio.playClapperSlam?.();
+  const s = getSeriesById(seriesId) || DRAMA_SERIES[0];
+  startOverlay.classList.add('is-gta-launching');
+  lobbyStage3D.startGtaLaunch(s.id, {
+    mode: 'freeroam',
+    district: `自由漫游 · ${s.title}`,
+    heroName: heroDna?.codename || '主演',
+  });
+}
+
+function renderLobby3DUi() {
+  const activeSeries = getSeriesById(selectedSeriesId) || DRAMA_SERIES[0];
+  const totalGot = progressStore.getTotalUnlockedCount();
+  const totalMax = EPISODES.length * 3;
+
+  lobbySoundBtn.innerHTML = audio.enabled
+    ? `${svgIcon('soundOn')} 音效: 开`
+    : `${svgIcon('soundOff')} 静音`;
+  lobbyRerollBtn.innerHTML = `${svgIcon('reroll')} 换主演`;
+  lobbyCodexBtn.innerHTML = `${svgIcon('trophy')} 杀青图鉴 ${totalGot}/${totalMax}`;
+
+  lobbyHeroAvatar.src = heroPortraitUrl;
+  lobbyHeroName.textContent = heroDna.codename || '像素主角';
+  lobbyHeroSeed.textContent = `#${heroDna.seed}`;
+  lobbySeriesQuote.textContent = activeSeries.previewQuote || '';
+  lobbyWeaponTag.innerHTML = `${svgIcon('sword')} 流派装备：${activeSeries.weaponSummary}`;
+
+  lobbyFreeRoamBtn.innerHTML = `${svgIcon('compass')} 自由漫游大世界`;
+  lobbyPlayNowBtn.innerHTML = `${svgIcon('clapper')} 立即开拍 EP01`;
+
+  // 1. Render 3D Voxel VHS Cartridge Series Tabs
+  const seriesIcons = {
+    series_urban_reborn: 'city',
+    series_xianxia_sys: 'mountain',
+    series_rule_horror: 'lantern',
+  };
+  lobbySeriesTabs.innerHTML = '';
+  DRAMA_SERIES.forEach((s) => {
+    const isSel = s.id === selectedSeriesId;
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = `series-vhs-tab ${isSel ? 'is-active' : ''}`;
+    tab.style.setProperty('--series-col', s.boxColor || '#FACC15');
+    tab.innerHTML = `
+      <div class="vhs-tab-head">
+        <span class="vhs-ch-tag">${svgIcon(seriesIcons[s.id] || 'clapper')} ${s.channel}</span>
+        <span class="vhs-shelf-badge">${s.genre}</span>
+      </div>
+      <strong class="vhs-tab-title">《${s.title}》</strong>
+      <span class="vhs-tab-sub">${s.shelfTag}</span>
+    `;
+    tab.addEventListener('pointerenter', () => {
+      if (s.id !== selectedSeriesId) audio.playUiHover?.();
+    });
+    tab.addEventListener('click', () => {
+      if (s.id === selectedSeriesId) return;
+      audio.unlock();
+      audio.playShelfSlide();
+      if (!audio.bgmTimer && audio.enabled) audio.startBgm('lobby');
+      selectedSeriesId = s.id;
+      lobbyStage3D.setSelectedSeries(s.id);
+      renderLobby3DUi();
+    });
+    lobbySeriesTabs.appendChild(tab);
+  });
+
+  // 2. Render 5 Mechanical 3D Laserdisc Episode Cards
+  lobbyEpisodeDeck.innerHTML = '';
+  (activeSeries.episodes || []).forEach((ep) => {
+    const locked = !ep.free && !premiumUnlocked;
+    const gotCount = progressStore.getUnlockedForEpisode(ep.id).length;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `ep-voxel-disc ${locked ? 'is-locked' : ''}`;
+    card.style.setProperty('--ep-col', activeSeries.boxColor || '#FACC15');
+
+    let pillHtml = `<span class="ep-status-pill">免费</span>`;
+    if (locked) {
+      pillHtml = `<span class="ep-status-pill locked">${svgIcon('lock')} 解锁</span>`;
+    } else if (gotCount > 0) {
+      pillHtml = `<span class="ep-status-pill cleared">${svgIcon('star')} ${gotCount}/3</span>`;
+    }
+
+    card.innerHTML = `
+      <div class="ep-disc-row1">
+        <span class="ep-num-tag"><i class="disc-spin-ico">${svgIcon('disc')}</i> EP0${ep.epNum}</span>
+        ${pillHtml}
+      </div>
+      <strong class="ep-voxel-title">${ep.title}</strong>
+      <div class="ep-voxel-cta">
+        <span>${locked ? '关注/三连开启' : '3D实景片场'}</span>
+        ${svgIcon('chevronRight')}
+      </div>
+    `;
+    card.addEventListener('pointerenter', () => {
+      audio.playUiHover?.();
+      lobbyStage3D.setDiscHover(true);
+    });
+    card.addEventListener('pointerleave', () => {
+      lobbyStage3D.setDiscHover(false);
+    });
+    card.addEventListener('click', () => {
+      audio.unlock();
+      if (locked) {
+        audio.playUiClick();
+        seriesGate.requireOrPrompt(() => {
+          premiumUnlocked = true;
+          renderLobby3DUi();
+          triggerPortalDiveToEpisode(ep.id);
+        });
+      } else {
+        triggerPortalDiveToEpisode(ep.id);
+      }
+    });
+    lobbyEpisodeDeck.appendChild(card);
+  });
+}
+
+function handleToggleSound() {
+  audio.unlock();
+  const on = audio.toggle();
+  hudUi.setSoundIcon(on);
+  renderLobby3DUi();
+}
+
+function handleRerollHero() {
+  audio.unlock();
+  audio.playClapperSlam?.();
+  heroDna = rerollPlayerHero('toy_ep05_hero_seed_v1');
+  heroPortraitUrl = renderHeroPortraitDataUrl(heroDna, 96);
+  engine.setHeroDna(heroDna);
+  lobbyStage3D.setHeroDna(heroDna);
+  renderLobby3DUi();
+}
+
+lobbySoundBtn.addEventListener('click', handleToggleSound);
+lobbyRerollBtn.addEventListener('click', handleRerollHero);
+lobbyCodexBtn.addEventListener('click', () => {
+  audio.unlock();
+  audio.playUiClick();
+  openCodex();
+});
+lobbyFreeRoamBtn.addEventListener('click', () => {
+  triggerGtaDiveToFreeRoam(selectedSeriesId);
+});
+lobbyPlayNowBtn.addEventListener('click', () => {
+  const s = getSeriesById(selectedSeriesId) || DRAMA_SERIES[0];
+  const ep = s.episodes?.[0];
+  if (ep) triggerPortalDiveToEpisode(ep.id);
+});
+
+renderLobby3DUi();
+lobbyStage3D.start();
+
+function preparePlayTransition(ep, opts) {
+  hudUi.resetGoldfingers();
+  cinemaUi.clearChoiceHotkeys();
+  theaterUi.stopTheater(false);
+  lobbyStage3D.stop();
+  startOverlay.classList.remove('is-gta-launching');
+  lobbyPortalFlash.classList.remove('is-active');
+  if (!opts.useGtaEntrance) cinemaUi.handleCinemaOverlay(null);
+
+  hudUi.setButtonLabels(ep.buttonLabels);
+  audio.unlock();
+  audio.startBgm(ep.bgmMode || 'urban');
+
+  cinemaUi.hideAll();
+  startOverlay.classList.add('hidden');
+  resultOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+  hudUi.showHud();
+}
+
+function launchFreeExplore(seriesIdOrEpId = selectedSeriesId, opts = {}) {
+  const series = DRAMA_SERIES.find((s) => s.id === seriesIdOrEpId)
+    || DRAMA_SERIES.find((s) => s.episodes.some((e) => e.id === seriesIdOrEpId))
+    || DRAMA_SERIES[0];
+  selectedSeriesId = series.id;
+  const ep = series.episodes[0];
+  activeEpisodeId = ep.id;
+  preparePlayTransition(ep, opts);
+  engine.startFreeExplore(ep, opts);
+}
+
+function launchEpisode(epId, opts = {}) {
+  activeEpisodeId = epId;
+  const ep = getEpisodeById(epId);
+  selectedSeriesId = ep.seriesId;
+  preparePlayTransition(ep, opts);
+  engine.startEpisode(ep, opts);
+}
+
+function backToTheater() {
+  cinemaUi.clearChoiceHotkeys();
+  theaterUi.stopTheater(false);
+  cinemaUi.handleCinemaOverlay(null);
+  engine.stop();
+  engine.ctx?.clearRect(0, 0, engine.viewW || 1920, engine.viewH || 1080);
+  audio.startBgm('lobby');
+  hudUi.hideHud();
+  pauseOverlay.classList.add('hidden');
+  resultOverlay.classList.add('hidden');
+  cinemaUi.hideAll();
+  startOverlay.classList.remove('is-gta-launching');
+  lobbyStage3D.setSelectedSeries(selectedSeriesId);
+  renderLobby3DUi();
+  startOverlay.classList.remove('hidden');
+  lobbyStage3D.start();
+}
+
+function showResultScreen(res) {
+  cinemaUi.handleCinemaOverlay(null);
+  hudUi.hideHud();
+
+  if (res.victory) {
+    progressStore.recordEnding(res.episode.id, res.ending.id);
+    sdk.submitScore?.(1, res.hype);
+  }
+
+  document.getElementById('resultTypeTag').textContent = res.ending.type;
+  document.getElementById('resultBadge').textContent = res.ending.badge;
+  document.getElementById('resultTitle').textContent = res.ending.title;
+  document.getElementById('resultDesc').textContent = res.ending.desc;
+
+  const metricsData = [
+    { label: '本集爽度', value: res.hype.toLocaleString() },
+    { label: '击倒反派', value: String(res.kills) },
+    { label: '完美防反', value: String(res.parries) },
+    { label: '最高连击', value: String(res.maxCombo) },
+  ];
+  document.getElementById('resultMetrics').innerHTML = metricsData
+    .map((m) => `<div class="metric-box"><span>${m.label}</span><strong>${m.value}</strong></div>`)
+    .join('');
+
+  const nextEp = getNextEpisode(res.episode.id);
+  if (nextEp) {
+    const nextLocked = !nextEp.free && !premiumUnlocked;
+    nextEpBtn.classList.remove('hidden');
+    nextEpBtn.innerHTML = nextLocked
+      ? `${svgIcon('lock')} 解锁第 ${nextEp.epNum} 集 ${svgIcon('play')}`
+      : `下一集：EP0${nextEp.epNum} ${svgIcon('play')}`;
+    nextEpBtn.onclick = () => {
+      audio.unlock();
+      if (nextLocked) {
+        seriesGate.requireOrPrompt(() => {
+          premiumUnlocked = true;
+          launchEpisode(nextEp.id, { useGtaEntrance: true });
+        });
+      } else {
+        audio.playDiscInsert();
+        launchEpisode(nextEp.id, { useGtaEntrance: true });
+      }
+    };
+  } else {
+    nextEpBtn.classList.add('hidden');
+  }
+
+  const shareSlot = document.getElementById('resultShareSlot');
+  shareSlot.innerHTML = '';
+  shareBarHandle?.destroy?.();
+  shareBarHandle = mountResultShareBar(shareSlot, {
+    sdk,
+    pixelStyle: true,
+    primaryLabel: '保存杀青剧照海报',
+    cardOptions: {
+      gameTitle: `${res.episode.seriesTitle} · ${res.episode.num}`,
+      subtitle: res.episode.title,
+      rankBadge: res.ending.badge,
+      theme: res.victory ? 'pixel_gold' : 'pixel',
+      snapshotCanvas: res.snapshotCanvas,
+      avatarDataUrl: heroPortraitUrl,
+      dnaTag: `${heroDna.codename} #${heroDna.seed}`,
+      quip: `达成结局【${res.ending.title}】`,
+      metrics: metricsData,
+      commentPrompt: '去 B站 评论区晒出你的杀青剧照，看看谁先打通全部 15 集！',
+      footerNote: 'B站 Toy · 像素短剧片场 EP05 · 视频下方即点即玩',
+    },
+  });
+
+  resultOverlay.classList.remove('hidden');
+  animateOverlayOpen(resultOverlay);
+}
+
+function openCodex() {
+  const body = document.getElementById('codexBody');
+  body.innerHTML = DRAMA_SERIES.map((series) => {
+    const epHtml = series.episodes.map((ep) => {
+      const got = progressStore.getUnlockedForEpisode(ep.id);
+      return `<div class="ending-chip ${got.length > 0 ? 'unlocked' : ''}">
+        <strong>EP0${ep.epNum} · ${ep.title}</strong>
+        <span>${got.length > 0 ? `已通关 (${got.length}/3 结局)` : ep.free ? '免费 · 未拍摄' : '关注/三连解锁'}</span>
+      </div>`;
+    }).join('');
+    return `<div class="codex-group"><h4>${series.channel}《${series.title}》</h4><div class="codex-endings">${epHtml}</div></div>`;
+  }).join('');
+  codexOverlay.classList.remove('hidden');
+  animateOverlayOpen(codexOverlay);
+}
+
+// HUD & Controls Event Bindings
+const {
+  freeRoamBar,
+  roamSpotBtn,
+  roamToStoryBtn,
+  btnAutoAtk,
+  btnInteract,
+  btnSwitchWeapon,
+  btnMount,
+  btnAttack,
+  btnDash,
+  btnUlt,
+  radarBtn,
+  soundBtn,
+  pauseBtn,
+  bossPauseBtn,
+} = hudUi.dom;
+
+freeRoamBar?.querySelectorAll('[data-roam-world]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    audio.playUiClick();
+    launchFreeExplore(btn.dataset.roamWorld, { useGtaEntrance: true });
+  });
+});
+roamSpotBtn?.addEventListener('click', () => {
+  audio.playUiClick();
+  engine.cycleFreeRoamSpot();
+});
+roamToStoryBtn?.addEventListener('click', () => {
+  audio.playDiscInsert();
+  launchEpisode(activeEpisodeId, { useGtaEntrance: true });
+});
+
+btnAutoAtk.addEventListener('click', () => {
+  const next = !engine.autoAttack;
+  engine.setAutoAttack(next);
+  hudUi.setAutoAttackState(next);
+  audio.playUiClick();
+});
+
+btnInteract?.addEventListener('click', () => {
+  audio.playUiClick();
+  engine.interactWorld();
+});
+btnSwitchWeapon?.addEventListener('click', () => {
+  audio.playUiClick();
+  engine.switchWeapon();
+});
+btnMount?.addEventListener('click', () => {
+  audio.playUiClick();
+  engine.toggleMount();
+});
+radarBtn?.addEventListener('click', () => {
+  audio.playUiClick();
+  engine.toggleMinimap();
+});
+
+btnAttack.addEventListener('pointerdown', (e) => { e.preventDefault(); engine.triggerAttack({ isAuto: false }); });
+btnDash.addEventListener('pointerdown', (e) => { e.preventDefault(); engine.triggerDashOrParry(); });
+btnUlt.addEventListener('pointerdown', (e) => { e.preventDefault(); engine.triggerUltimate(); });
+
+closeCodexBtn.addEventListener('click', () => codexOverlay.classList.add('hidden'));
+soundBtn.addEventListener('click', handleToggleSound);
+
+function openPause() {
+  engine.setPaused(true);
+  pauseOverlay.classList.remove('hidden');
+  animateOverlayOpen(pauseOverlay);
+}
+pauseBtn.addEventListener('click', openPause);
+bossPauseBtn.addEventListener('click', openPause);
+
+document.getElementById('resumeBtn').addEventListener('click', () => {
+  pauseOverlay.classList.add('hidden');
+  engine.setPaused(false);
+});
+document.getElementById('freeExplorePauseBtn')?.addEventListener('click', () => {
+  launchFreeExplore(selectedSeriesId, { useGtaEntrance: true });
+});
+document.getElementById('restartBtn').addEventListener('click', () => launchEpisode(activeEpisodeId));
+document.getElementById('homeFromPauseBtn').addEventListener('click', backToTheater);
+document.getElementById('replayEpBtn').addEventListener('click', () => launchEpisode(activeEpisodeId));
+document.getElementById('backTheaterBtn').addEventListener('click', backToTheater);
+
+bindAutoPause({
+  isRunning: () => engine.running,
+  isPaused: () => engine.paused || engine.modalPaused || engine.choiceDirector?.isActive?.() || engine.finaleDirector?.isActive?.(),
+  onPause: () => {
+    engine.setPaused(true);
+    pauseOverlay.classList.remove('hidden');
+  },
+});
+
+window.__ep05Debug = {
+  engine,
+  audio,
+  lobby: lobbyStage3D,
+  launchEpisode,
+  launchFreeExplore,
+  triggerPortalDiveToEpisode,
+  triggerGtaDiveToFreeRoam,
+  backToTheater,
+  stopTheater: theaterUi.stopTheater,
+  selectSeries: (id) => {
+    selectedSeriesId = id;
+    lobbyStage3D.setSelectedSeries(id);
+    renderLobby3DUi();
+  },
+  teleportInsideBuilding: (idx = 0) => {
+    const b = engine.scene?.activeBuildings?.[idx];
+    if (!b) return null;
+    engine.player.x = b.x + (b.w || 320) * 0.5;
+    engine.player.y = (b.y || 96) + (b.d || 192) * 0.58;
+    engine._resolveObstacleCollisions(engine.player);
+    return b.sign;
+  },
+};
