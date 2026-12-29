@@ -14,7 +14,7 @@
  */
 
 import { dist } from './PhysicsCollision.87aab21e.js';
-import { launchParabolicOrdnance, triggerPixelExplosion } from './ExplosionAndRangedSystem.8c20f753.js';
+import { launchParabolicOrdnance, triggerPixelExplosion } from './ExplosionAndRangedSystem.3a1643ef.js';
 import { getElevationPxAt } from '../render3d/MountainPeaks3D.5eb08efc.js';
 
 export const WEAPON_CATALOG = {

@@ -6,8 +6,8 @@ import {
   buildModularEnemyWardrobe,
 } from '../../../engine/index.bac09bba.js';
 import { clamp, ARENA_W, ARENA_H } from '../PhysicsCollision.87aab21e.js';
-import { spawnWeaponDrop } from '../WeaponsLootAndEvents.96b332b0.js';
-import { isExplosiveRangedEnemy } from '../ExplosionAndRangedSystem.8c20f753.js';
+import { spawnWeaponDrop } from '../WeaponsLootAndEvents.8521c7ad.js';
+import { isExplosiveRangedEnemy } from '../ExplosionAndRangedSystem.3a1643ef.js';
 
 export function spawnGarmentDebris(x, y, items, fromDir = 1) {
   for (const item of items) {

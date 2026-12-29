@@ -1,4 +1,4 @@
-import { svgIcon } from './SvgIcons.023c6175.js';
+import { svgIcon } from './SvgIcons.6bfaafd1.js';
 
 export function createCinemaAndChoiceUi() {
   const actBanner = document.getElementById('actBanner');

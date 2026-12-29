@@ -17,12 +17,12 @@ import {
 } from '../engine/index.bac09bba.js';
 import { DRAMA_SERIES } from './data/episodes.d4a69171.js';
 import { DramaAudio } from './audio/DramaAudio.43d3d3e0.js';
-import { DramaEngine } from './game/DramaEngine.65fc0a2f.js';
+import { DramaEngine } from './game/DramaEngine.1ce85f31.js';
 import { LobbyStage3D } from './render3d/LobbyStage3D.cb00717a.js';
-import { svgIcon } from './ui/SvgIcons.023c6175.js';
-import { createCinemaAndChoiceUi } from './ui/CinemaAndChoiceUi.f0ae6db4.js';
-import { createHudController, fmtCompactGold } from './ui/HudController.a6a39ac7.js';
-import { createBlueprintAndRankModal } from './ui/BlueprintAndRankModal.e118a811.js';
+import { svgIcon, svgItemScene } from './ui/SvgIcons.6bfaafd1.js';
+import { createCinemaAndChoiceUi } from './ui/CinemaAndChoiceUi.b2097fb9.js';
+import { createHudController, fmtCompactGold } from './ui/HudController.9834d533.js';
+import { createBlueprintAndRankModal } from './ui/BlueprintAndRankModal.efa6dd29.js';
 import { getShanghaiPackReadiness } from './render3d/models/BlenderShanghaiLandmarks3D.a09c58e2.js';
 
 const sdk = new BiliToySDK({ gameId: 'ep05-drama-arena', linkedVideos: [], authorMid: '' });
@@ -49,7 +49,7 @@ const lobbyStartBtn = document.getElementById('lobbyStartBtn');
 const pauseOverlay = document.getElementById('pauseOverlay');
 const openBpFromPauseBtn = document.getElementById('openBpFromPauseBtn');
 
-if (lobbyBrandIcon) lobbyBrandIcon.innerHTML = svgIcon('hammer');
+if (lobbyBrandIcon) lobbyBrandIcon.innerHTML = svgItemScene('power');
 if (openBpFromPauseBtn) openBpFromPauseBtn.innerHTML = `${svgIcon('blueprint')} 拆迁蓝图科技与五榜`;
 
 let heroDna = loadOrCreatePlayerHero('toy_ep05_hero_seed_v1');

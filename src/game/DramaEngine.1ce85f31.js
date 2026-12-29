@@ -20,21 +20,21 @@ import {
   executePlayerAttack,
   executeDashOrParry,
   executeUltimate,
-} from './CombatSystem.e9223846.js';
+} from './CombatSystem.587ad78e.js';
 import {
   damageProp,
   explodeProp,
 } from './PropDestructionSystem.1e92dbf7.js';
-import { renderDramaFrame } from './DramaWorldRenderer.2e3ea3f3.js';
+import { renderDramaFrame } from './DramaWorldRenderer.fe05de28.js';
 import { ImmersiveDirector } from './ImmersiveDirector.8bd2bb4d.js';
 import { CinematicChoiceDirector } from './CinematicChoiceDirector.d4684382.js';
-import { FinaleCinematicDirector } from './FinaleCinematicDirector.95114d78.js';
+import { FinaleCinematicDirector } from './FinaleCinematicDirector.302ba384.js';
 import { SeriesGameplayDirector } from './SeriesGameplayDirector.8a83a67a.js';
-import { BuildingDestructionSystem } from './BuildingDestructionSystem.8f8b5ea8.js';
+import { BuildingDestructionSystem } from './BuildingDestructionSystem.cbf2a05a.js';
 import {
   cyclePlayerWeapon,
   tryPickupNearbyWeapon,
-} from './WeaponsLootAndEvents.96b332b0.js';
+} from './WeaponsLootAndEvents.8521c7ad.js';
 import { togglePlayerMount } from './MountSystem.7f4b7832.js';
 import {
   interactWorld,
@@ -61,7 +61,7 @@ import {
   beginFinale,
   pickGoldfingerCards,
   checkActProgress,
-} from './engine/EpisodeFlowSystem.e48a50b8.js';
+} from './engine/EpisodeFlowSystem.6901a57b.js';
 import {
   spawnGarmentDebris,
   spawnActWave,
@@ -71,12 +71,12 @@ import {
   damagePlayer,
   triggerRuleViolation,
   addBubble,
-} from './engine/CombatDamageSystem.3d7abcd9.js';
+} from './engine/CombatDamageSystem.d4fcb8a1.js';
 import {
   stepEngineUpdate,
   updateAmbientTimers,
   emitEngineHud,
-} from './engine/EngineUpdateLoop.5f01e980.js';
+} from './engine/EngineUpdateLoop.19ed7b25.js';
 
 export class DramaEngine {
   constructor(canvas, opts = {}) {
@@ -192,7 +192,7 @@ export class DramaEngine {
 
   _syncSafeAreaAndHudMetrics(rawDt = 0.2) {
     this._layoutSyncAcc = (this._layoutSyncAcc || 0) + rawDt;
-    if (this._layoutSyncAcc < 0.16) return;
+    if (this.safeInsets && this._layoutSyncAcc < 2.5) return;
     this._layoutSyncAcc = 0;
 
     const root = document.documentElement;
@@ -523,7 +523,10 @@ export class DramaEngine {
       }
 
       this._render(rawDt);
-      this._emitHud();
+      if ((ts - (this._lastAutoHudTs || 0)) >= 48) {
+        this._lastAutoHudTs = ts;
+        this._emitHud();
+      }
     } catch (err) {
       console.error('[DramaEngine] Uncaught frame error recovered:', err);
     } finally {

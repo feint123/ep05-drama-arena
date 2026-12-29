@@ -49,8 +49,8 @@ export function renderZoneWayfinder(ctx, w, h, _camX, _camY, engine) {
 
   ctx.save();
   ctx.translate(Math.round(cx), Math.round(cy));
-  ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
-  ctx.strokeStyle = '#FACC15';
+  ctx.fillStyle = 'rgba(16, 53, 103, 0.94)';
+  ctx.strokeStyle = '#E0F2FE';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(-64, -15, 128, 30, 15);
@@ -100,78 +100,77 @@ export function renderMinimap(ctx, viewW, viewH, engine) {
   ctx.save();
   ctx.globalAlpha = isCompactMobile ? 0.84 : 0.94;
 
-  // Clip everything cleanly inside the 360° circular radar bezel
-  ctx.beginPath();
-  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-  ctx.save();
-  ctx.clip();
+  // Offscreen cache for static circular island terrain, boulevards & 80 radial building states (eliminates per-frame ctx.clip() + 95 path draws!)
+  const bdSys = engine.buildingDestruction;
+  const destBuildings = bdSys?.buildings || [];
+  const radarKey = `${diam}_${destBuildings.length}_${bdSys?.state?.totalDemolished || 0}_${bdSys?.sessionCollapsedCount || 0}_${bdSys?.state?.cityPrestigeLevel || 0}`;
+  if (!engine._radarBaseCanvas || engine._radarBaseKey !== radarKey) {
+    const rc = engine._radarBaseCanvas || (engine._radarBaseCanvas = document.createElement('canvas'));
+    if (rc.width !== diam + 4 || rc.height !== diam + 4) {
+      rc.width = diam + 4;
+      rc.height = diam + 4;
+    }
+    engine._radarBaseKey = radarKey;
+    const rctx = rc.getContext('2d');
+    const lcx = rad + 2;
+    const lcy = rad + 2;
+    const toLocalX = (wx) => lcx + (wx - ISLAND_CENTER_X) * scale;
+    const toLocalY = (wy) => lcy + (wy - ISLAND_CENTER_Y) * scale;
+    rctx.clearRect(0, 0, rc.width, rc.height);
+    rctx.save();
+    rctx.beginPath();
+    rctx.arc(lcx, lcy, rad, 0, Math.PI * 2);
+    rctx.clip();
 
-  // 1. Deep Ocean Backdrop
-  ctx.fillStyle = '#073B5E';
-  ctx.fillRect(cx - rad, cy - rad, diam, diam);
+    rctx.fillStyle = '#0E3568';
+    rctx.fillRect(lcx - rad, lcy - rad, diam, diam);
+    rctx.fillStyle = '#E8C57B';
+    rctx.beginPath(); rctx.arc(lcx, lcy, R_SHORE_BASE * scale, 0, Math.PI * 2); rctx.fill();
+    rctx.fillStyle = '#174A8B';
+    rctx.beginPath(); rctx.arc(lcx, lcy, R_CITY_APRON_EDGE * scale, 0, Math.PI * 2); rctx.fill();
+    rctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    rctx.beginPath(); rctx.arc(lcx, lcy, R_RING_ROAD_INNER * scale, 0, Math.PI * 2); rctx.fill();
+    rctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+    rctx.beginPath(); rctx.arc(lcx, lcy, R_CITADEL_PLAZA * scale, 0, Math.PI * 2); rctx.fill();
 
-  // 2. Golden Beach Ring (`R_SHORE_BASE`)
-  ctx.fillStyle = '#E8C57B';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R_SHORE_BASE * scale, 0, Math.PI * 2);
-  ctx.fill();
+    rctx.strokeStyle = 'rgba(186, 230, 253, 0.52)';
+    rctx.lineWidth = Math.max(1.2, 110 * scale);
+    for (const rRoad of [R_COASTAL_PROMENADE, R_RING_ROAD_OUTER, R_RING_ROAD_MID, R_RING_ROAD_INNER]) {
+      rctx.beginPath(); rctx.arc(lcx, lcy, rRoad * scale, 0, Math.PI * 2); rctx.stroke();
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      rctx.beginPath();
+      rctx.moveTo(lcx + Math.cos(a) * (R_CITADEL_PLAZA * scale * 0.7), lcy + Math.sin(a) * (R_CITADEL_PLAZA * scale * 0.7));
+      rctx.lineTo(lcx + Math.cos(a) * (R_COASTAL_PROMENADE * scale), lcy + Math.sin(a) * (R_COASTAL_PROMENADE * scale));
+      rctx.stroke();
+    }
 
-  // 3. Circular Granite City Plate (`R_CITY_APRON_EDGE`)
-  ctx.fillStyle = '#1E293B';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R_CITY_APRON_EDGE * scale, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 4. Inner Emerald Park & Golden Central Citadel Plaza
-  ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R_RING_ROAD_INNER * scale, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, R_CITADEL_PLAZA * scale, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 5. 4 Concentric Ring Boulevards + 8 Radial Avenues
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
-  ctx.lineWidth = Math.max(1.2, 110 * scale);
-  for (const rRoad of [R_COASTAL_PROMENADE, R_RING_ROAD_OUTER, R_RING_ROAD_MID, R_RING_ROAD_INNER]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, rRoad * scale, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * (R_CITADEL_PLAZA * scale * 0.7), cy + Math.sin(a) * (R_CITADEL_PLAZA * scale * 0.7));
-    ctx.lineTo(cx + Math.cos(a) * (R_COASTAL_PROMENADE * scale), cy + Math.sin(a) * (R_COASTAL_PROMENADE * scale));
-    ctx.stroke();
-  }
-
-  // 6. Destructible Radial Buildings (live intact vs demolished rubble state!)
-  const destBuildings = engine.buildingDestruction?.buildings || [];
-  if (destBuildings.length > 0) {
     for (let i = 0; i < destBuildings.length; i++) {
       const b = destBuildings[i];
       if (b.isCentralTenThousandSpire) continue;
-      const bx = toRadarX(b.cx);
-      const by = toRadarY(b.cy);
+      const bx = toLocalX(b.cx);
+      const by = toLocalY(b.cy);
       const sz = b.kind === 'mega_landmark' ? 3.8 : 2.5;
-      if (b.demolished) {
-        ctx.fillStyle = 'rgba(71, 85, 105, 0.45)';
-      } else if (b.tier >= 4) {
-        ctx.fillStyle = '#C084FC';
-      } else if (b.tier === 3) {
-        ctx.fillStyle = '#F59E0B';
-      } else if (b.tier === 2) {
-        ctx.fillStyle = '#38BDF8';
+      const bTier = b.tier ?? b.hardnessTier ?? 1;
+      if (b.demolished || b.isCollapsed) {
+        rctx.fillStyle = 'rgba(71, 85, 105, 0.45)';
+      } else if (bTier >= 4) {
+        rctx.fillStyle = '#C084FC';
+      } else if (bTier === 3) {
+        rctx.fillStyle = '#F59E0B';
+      } else if (bTier === 2) {
+        rctx.fillStyle = '#38BDF8';
       } else {
-        ctx.fillStyle = '#94A3B8';
+        rctx.fillStyle = '#94A3B8';
       }
-      ctx.fillRect(bx - sz * 0.5, by - sz * 0.5, sz, sz);
+      rctx.fillRect(bx - sz * 0.5, by - sz * 0.5, sz, sz);
     }
+    rctx.restore();
   }
+
+  ctx.save();
+  ctx.drawImage(engine._radarBaseCanvas, cx - rad - 2, cy - rad - 2);
 
   // 7. Parked Vehicles (Emerald dots)
   for (const wm of engine.worldMounts || []) {
@@ -213,8 +212,8 @@ export function renderMinimap(ctx, viewW, viewH, engine) {
 
   ctx.restore(); // pop circular clip
 
-  // Golden Radar Bezel Ring
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.82)';
+  // Architectural Blueprint Drafting Bezel Ring + Crosshair Ticks
+  ctx.strokeStyle = '#E0F2FE';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(cx, cy, rad, 0, Math.PI * 2);

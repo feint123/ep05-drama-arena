@@ -12,7 +12,7 @@
  *    - 情境胶囊【下车】（仅骑乘时可见）、【镀金转生】、【蓝图科技】、【排行榜】均在达成对应里程碑后才渐进浮现！
  */
 
-import { svgIcon } from './SvgIcons.023c6175.js';
+import { svgIcon, svgItemScene } from './SvgIcons.6bfaafd1.js';
 
 export function fmtCompactGold(n) {
   const v = Math.max(0, Math.floor(Number(n) || 0));
@@ -36,6 +36,7 @@ export function createHudController() {
   const incRateChip = document.getElementById('incRateChip');
 
   const targetProgressCard = document.getElementById('targetProgressCard');
+  const targetElevBox = document.getElementById('targetElevBox');
   const targetTierBadge = document.getElementById('targetTierBadge');
   const targetNameText = document.getElementById('targetNameText');
   const targetShearPop = document.getElementById('targetShearPop');
@@ -57,7 +58,7 @@ export function createHudController() {
   const pauseBtn = document.getElementById('pauseBtn');
 
   if (hudSpireGoalIcon) hudSpireGoalIcon.innerHTML = svgIcon('city');
-  if (incGoldIcon) incGoldIcon.innerHTML = svgIcon('goldBar');
+  if (incGoldIcon) incGoldIcon.innerHTML = svgItemScene('gold_stack_hero');
   if (radarBtn) radarBtn.innerHTML = svgIcon('radar');
   if (soundBtn) soundBtn.innerHTML = svgIcon('soundOn');
   if (pauseBtn) pauseBtn.innerHTML = svgIcon('pause');
@@ -86,7 +87,11 @@ export function createHudController() {
   function updateHud(h) {
     if (!h) return;
     if (radarBtn) {
-      radarBtn.innerHTML = h.minimapCollapsed ? svgIcon('radarOff') : svgIcon('radar');
+      const rKey = h.minimapCollapsed ? '0' : '1';
+      if (radarBtn.dataset.rKey !== rKey) {
+        radarBtn.dataset.rKey = rKey;
+        radarBtn.innerHTML = h.minimapCollapsed ? svgIcon('radarOff') : svgIcon('radar');
+      }
     }
 
     const inc = h.incrementalHud;
@@ -108,7 +113,11 @@ export function createHudController() {
         incBlitzBar.classList.toggle('is-urgent', bz.timer <= 10);
         if (incBlitzFill) incBlitzFill.style.width = `${Math.max(0, Math.min(100, bz.pct))}%`;
         if (incBlitzText) {
-          incBlitzText.innerHTML = `${svgIcon('bolt')} 狂拆 ${bz.heatMult.toFixed(1)}x · ${Math.ceil(bz.timer)}s`;
+          const bKey = `${bz.heatMult.toFixed(1)}_${Math.ceil(bz.timer)}`;
+          if (incBlitzText.dataset.bKey !== bKey) {
+            incBlitzText.dataset.bKey = bKey;
+            incBlitzText.innerHTML = `${svgIcon('bolt')} 狂拆 ${bz.heatMult.toFixed(1)}x · ${Math.ceil(bz.timer)}s`;
+          }
         }
       }
     }
@@ -148,6 +157,15 @@ export function createHudController() {
         targetProgressCard.classList.toggle('is-hit-flash', Boolean(ft.hitFlash));
         targetProgressCard.classList.toggle('is-spire', Boolean(ft.isTenThousandSpire));
         targetProgressCard.style.setProperty('--target-col', ft.canCrush ? ft.tierColor : '#FB7185');
+        if (targetElevBox) {
+          const elevKind = ft.isTenThousandSpire
+            ? 'bldg_spire10000'
+            : (ft.totalFloors >= 6 ? 'bldg_skyscraper' : (ft.totalFloors >= 3 ? 'bldg_midrise' : 'bldg_shop'));
+          if (targetElevBox.dataset.elevKind !== elevKind) {
+            targetElevBox.dataset.elevKind = elevKind;
+            targetElevBox.innerHTML = svgItemScene(elevKind);
+          }
+        }
 
         if (targetTierBadge) {
           targetTierBadge.textContent = ft.canCrush ? ft.tierTag : `${ft.tierTag} 坚固`;
@@ -200,7 +218,7 @@ export function createHudController() {
         const key = h.activeMountName;
         if (btnMount.dataset.mountKey !== key) {
           btnMount.dataset.mountKey = key;
-          btnMount.innerHTML = `${svgIcon('mount')} 下车 · ${h.activeMountName}`;
+          btnMount.innerHTML = `<span class="veh-pill-art">${svgItemScene('vehicle_scooter')}</span> 下车 · ${h.activeMountName}`;
         }
       }
     }
@@ -256,17 +274,33 @@ export function createHudController() {
         const renderKey = `${u.level}_${u.cost}_${u.canAfford ? 1 : 0}_${u.statText}_${u.isMax ? 1 : 0}`;
         if (btn.dataset.renderKey !== renderKey) {
           btn.dataset.renderKey = renderKey;
-          btn.innerHTML = `
-            <div class="upg-card-top">
-              <span class="upg-card-ico">${svgIcon(u.icon)}</span>
-              <span class="upg-card-lv">Lv.${u.level}</span>
-            </div>
-            <strong class="upg-card-title">${u.name}</strong>
-            <span class="upg-card-stat">${u.statText}</span>
-            <div class="upg-card-price">
-              ${u.isMax ? 'MAX 满级' : `${svgIcon('goldBar')} ${fmtCompactGold(u.cost)}`}
-            </div>
-          `;
+          if (!btn._sceneMounted) {
+            btn._sceneMounted = true;
+            btn.innerHTML = `
+              <div class="upg-visual-stage">
+                <span class="upg-lv-stamp"></span>
+                ${svgItemScene(u.id)}
+              </div>
+              <div class="upg-meta-row">
+                <strong class="upg-card-title"></strong>
+                <span class="upg-card-stat"></span>
+              </div>
+              <div class="upg-card-price">
+                <span class="upg-price-ico">${svgIcon('goldBar')}</span>
+                <span class="upg-price-txt"></span>
+              </div>
+            `;
+            btn._elLv = btn.querySelector('.upg-lv-stamp');
+            btn._elTitle = btn.querySelector('.upg-card-title');
+            btn._elStat = btn.querySelector('.upg-card-stat');
+            btn._elPriceIco = btn.querySelector('.upg-price-ico');
+            btn._elPriceTxt = btn.querySelector('.upg-price-txt');
+          }
+          if (btn._elLv) btn._elLv.textContent = `Lv.${u.level}`;
+          if (btn._elTitle) btn._elTitle.textContent = u.name;
+          if (btn._elStat) btn._elStat.textContent = u.statText;
+          if (btn._elPriceIco) btn._elPriceIco.classList.toggle('hidden', Boolean(u.isMax));
+          if (btn._elPriceTxt) btn._elPriceTxt.textContent = u.isMax ? '已满阶 MAX' : fmtCompactGold(u.cost);
         }
       });
 

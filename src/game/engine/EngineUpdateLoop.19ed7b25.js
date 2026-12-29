@@ -11,7 +11,7 @@ import {
 import {
   WEAPON_CATALOG,
   updateWeaponDropsAndRandomEvents,
-} from '../WeaponsLootAndEvents.96b332b0.js';
+} from '../WeaponsLootAndEvents.8521c7ad.js';
 import {
   togglePlayerMount,
   updateMountSystem,
@@ -20,7 +20,7 @@ import {
   launchParabolicOrdnance,
   updateOrdnancesAndExplosions,
   getEnemyOrdnanceKind,
-} from '../ExplosionAndRangedSystem.8c20f753.js';
+} from '../ExplosionAndRangedSystem.3a1643ef.js';
 import { getElevationPxAt } from '../../render3d/MountainPeaks3D.5eb08efc.js';
 import { updateEntityWaterInteraction } from '../WaterAndBorderSystem.1ba6cf28.js';
 import { sampleShanghaiRiverAt, isPointOnShanghaiCarRoad } from '../../data/shanghaiGeography.3c838d1e.js';

@@ -743,11 +743,7 @@ export class VoxelRubbleLoot3D {
 
       const targetPool = isGlass ? this.glassItems : (isGirder ? this.girderItems : this.slabItems);
       const cap = isGlass ? MAX_GLASS_SHARDS : (isGirder ? MAX_STEEL_GIRDERS : MAX_WALL_SLABS);
-      if (targetPool.length >= cap) {
-        targetPool.shift();
-      }
-
-      targetPool.push({
+      const debrisItem = {
         x: x + (Math.random() - 0.5) * spreadPx,
         y: y + (Math.random() - 0.5) * spreadPx,
         zM: Math.max(floorZM + 0.16, zM + (Math.random() - 0.25) * 1.1),
@@ -765,7 +761,13 @@ export class VoxelRubbleLoot3D {
         restitution: isGlass ? 0.34 : (isGirder ? 0.48 : 0.38),
         bounces: 0,
         life: (isGlass ? 1.25 : 1.75) + Math.random() * 0.85,
-      });
+      };
+      if (targetPool.length >= cap) {
+        this._debrisRingCursor = ((this._debrisRingCursor || 0) + 1) % cap;
+        targetPool[this._debrisRingCursor] = debrisItem;
+      } else {
+        targetPool.push(debrisItem);
+      }
     }
   }
 
@@ -784,7 +786,10 @@ export class VoxelRubbleLoot3D {
     fountainBoost = 1.0,
   } = {}) {
     const numCrates = Math.max(0, Math.min(8, Math.round(crateCount)));
-    const numBars = Math.max(1, Math.min(96, Math.round(barCount)));
+    const rawBars = Math.max(1, Math.min(96, Math.round(barCount)));
+    const numBars = this.goldItems.length > 520
+      ? Math.min(rawBars, 8)
+      : (this.goldItems.length > 320 ? Math.min(rawBars, 18) : rawBars);
 
     const crateShareTotal = numCrates > 0 ? Math.floor(totalValue * 0.42) : 0;
     const barShareTotal = Math.max(1, Math.round(totalValue) - crateShareTotal);
@@ -794,7 +799,8 @@ export class VoxelRubbleLoot3D {
       const eachCrateVal = Math.max(5, Math.floor(crateShareTotal / numCrates));
       for (let c = 0; c < numCrates; c++) {
         if (this.crateItems.length >= MAX_GOLD_CRATES) {
-          this.crateItems.shift();
+          this.crateItems[c % MAX_GOLD_CRATES].value += eachCrateVal;
+          continue;
         }
         const a = (Math.PI * 2 * c) / numCrates + Math.random() * 0.4;
         const cSpd = (95 + Math.random() * 140) * fountainBoost;
@@ -822,18 +828,22 @@ export class VoxelRubbleLoot3D {
     let remainder = Math.max(0, barShareTotal - baseVal * numBars);
 
     for (let i = 0; i < numBars; i++) {
-      if (this.goldItems.length >= MAX_GOLD_BARS) {
-        const evicted = this.goldItems.shift();
-        remainder += evicted?.value || 0;
-      }
       const extra = remainder > 0 ? 1 : 0;
       if (remainder > 0) remainder -= 1;
       const bonusOverflow = (i === numBars - 1 && remainder > 0) ? remainder : 0;
       if (bonusOverflow > 0) remainder = 0;
+      const barVal = baseVal + extra + bonusOverflow;
+
+      if (this.goldItems.length >= MAX_GOLD_BARS) {
+        this._goldFoldCursor = ((this._goldFoldCursor || 0) + 1) % MAX_GOLD_BARS;
+        const targetBar = this.goldItems[this._goldFoldCursor];
+        targetBar.value += barVal;
+        targetBar.scale = targetBar.value >= 100 ? 1.34 : targetBar.value >= 25 ? 1.16 : 1.0;
+        continue;
+      }
 
       const ang = (Math.PI * 2 * i) / numBars + (Math.random() - 0.5) * 0.52;
       const spd = (78 + Math.random() * 195) * fountainBoost;
-      const barVal = baseVal + extra + bonusOverflow;
 
       this.goldItems.push({
         x: x + Math.cos(ang) * (Math.random() * spreadPx * 0.5),

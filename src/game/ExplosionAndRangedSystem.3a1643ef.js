@@ -336,7 +336,7 @@ export function triggerPixelExplosion(engine, {
         });
       }
     }
-    engine.buildingDestruction?.applyExplosionDemolition?.(x, y, radius, damage);
+    engine.buildingDestruction?.applyExplosionDemolition?.(x, y, radius, damage, { fromChain: chainDepth > 0 });
   }
 
   // 5. Damage Player if enemy ordnance (reduced by 55% if armored on a mount, 100% immune during dash/invuln!)

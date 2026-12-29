@@ -8,8 +8,8 @@
  */
 
 import { animateOverlayOpen } from '../../engine/index.bac09bba.js';
-import { svgIcon } from './SvgIcons.023c6175.js';
-import { TOY_DEMOLITION_BOARDS } from '../game/BuildingDestructionSystem.8f8b5ea8.js';
+import { svgIcon, svgItemScene } from './SvgIcons.6bfaafd1.js';
+import { TOY_DEMOLITION_BOARDS } from '../game/BuildingDestructionSystem.cbf2a05a.js';
 
 const YUNHAI_MOCK_RIVALS = {
   1: [
@@ -132,24 +132,28 @@ export function createBlueprintAndRankModal({ getEngine, sdk, audio, onStateChan
       `;
     }
 
-    bpCardsGrid.innerHTML = hud.blueprints.map((bp) => {
+    bpCardsGrid.innerHTML = hud.blueprints.map((bp, bpIdx) => {
       const pips = Array.from({ length: bp.maxLevel }, (_, idx) => (
         `<i class="bp-lv-pip ${idx < bp.level ? 'is-on' : ''}"></i>`
       )).join('');
+      const figCode = `FIG.0${bpIdx + 1}`;
       const btnLabel = bp.isMax
-        ? `${svgIcon('star')} 已满阶 MAX`
-        : `${svgIcon('blueprint')} 签发批文 -${bp.cost}`;
+        ? `${svgIcon('star')} 已盖章满阶 MAX`
+        : `${svgIcon('blueprint')} 盖章批准 · -${bp.cost} 批文`;
       return `
         <article class="bp-tech-card ${bp.level > 0 ? 'is-unlocked' : ''} ${bp.canAfford ? 'can-afford' : ''}" style="--bp-col:${bp.accent}">
+          <div class="bp-visual-stage">
+            <span class="bp-fig-code">${figCode}</span>
+            <div class="bp-lv-overlay">
+              <span class="bp-lv-txt">Lv.${bp.level}/${bp.maxLevel}</span>
+              <div class="bp-lv-pips">${pips}</div>
+            </div>
+            ${svgItemScene(bp.id)}
+          </div>
           <div class="bp-card-head">
-            <span class="bp-card-ico">${svgIcon(bp.icon)}</span>
             <div class="bp-card-titles">
               <strong>${bp.name}</strong>
               <span class="bp-effect-tag">${bp.effectText}</span>
-            </div>
-            <div class="bp-lv-box">
-              <span class="bp-lv-txt">Lv.${bp.level}/${bp.maxLevel}</span>
-              <div class="bp-lv-pips">${pips}</div>
             </div>
           </div>
           <p class="bp-card-desc">${bp.desc}</p>

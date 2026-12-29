@@ -8,11 +8,11 @@ import {
   WEAPON_CATALOG,
   getDefaultWeaponIdForSeries,
   executeWeaponSpecialAttackEffects,
-} from './WeaponsLootAndEvents.96b332b0.js';
+} from './WeaponsLootAndEvents.8521c7ad.js';
 import {
   tryDeflectNearbyOrdnance,
   triggerPixelExplosion,
-} from './ExplosionAndRangedSystem.8c20f753.js';
+} from './ExplosionAndRangedSystem.3a1643ef.js';
 
 export function executePlayerAttack(engine, opts = {}) {
   if (

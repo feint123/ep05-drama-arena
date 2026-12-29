@@ -23,8 +23,8 @@ import {
   mountShanghaiGlbAsset,
   getShanghaiHydrationGeneration,
 } from '../render3d/models/BlenderShanghaiLandmarks3D.a09c58e2.js';
-import { VoxelRubbleLoot3D } from '../render3d/world/VoxelRubbleLoot3D.74c220cf.js';
-import { triggerPixelExplosion } from './ExplosionAndRangedSystem.8c20f753.js';
+import { VoxelRubbleLoot3D } from '../render3d/world/VoxelRubbleLoot3D.77235738.js';
+import { triggerPixelExplosion } from './ExplosionAndRangedSystem.3a1643ef.js';
 import { getElevationPxAt } from '../render3d/MountainPeaks3D.5eb08efc.js';
 import {
   ISLAND_CENTER_X,
@@ -846,6 +846,11 @@ export class BuildingDestructionSystem {
     this._applyPlayerCombatSynergy();
 
     if (blueprintId === 'chaebol_overbuild') {
+      for (const t of this.targets) {
+        if (t.kind === 'building' && (t.isCollapsed || t.hp < t.maxHp)) {
+          this._restoreTarget(t);
+        }
+      }
       reconstructYunhaiProceduralLandmarksForPrestige({
         prestigeLevel: this.state.cityPrestigeLevel,
         extraOverbuild: this.overbuildLevel,
@@ -866,10 +871,19 @@ export class BuildingDestructionSystem {
     if (n <= 0) return;
     this.state.permits = (this.state.permits || 0) + n;
     this.state.totalPermitsEarned = (this.state.totalPermitsEarned || 0) + n;
-    this._saveState();
 
     const engine = this.engine;
-    if (engine?.player && reason) {
+    const nowSec = engine?.elapsed ?? 0;
+    if ((nowSec - (this._lastPermitPersistAt ?? -9)) >= 0.75) {
+      this._lastPermitPersistAt = nowSec;
+      this._saveState();
+      this.syncLeaderboards();
+    } else {
+      this._saveThrottledDirty = true;
+    }
+
+    if (engine?.player && reason && (nowSec - (this._lastPermitFloatAt ?? -9)) >= 0.32) {
+      this._lastPermitFloatAt = nowSec;
       engine.floatTexts?.push({
         x: engine.player.x,
         y: engine.player.y - 64,
@@ -880,7 +894,6 @@ export class BuildingDestructionSystem {
         maxLife: 1.35,
       });
     }
-    this.syncLeaderboards();
   }
 
   _applyPlayerCombatSynergy() {
@@ -1372,8 +1385,13 @@ export class BuildingDestructionSystem {
     this._extendRiotBlitz(Math.min(18, 2.5 + shearedFloors * 0.8));
 
     const rec = target.record;
+    const nowSec = engine?.elapsed ?? 0;
+    const allowHeavySliceClone = (nowSec - (this._lastSpireGlbCloneAt ?? -9)) >= 0.22 || target.logicalFloorsRemaining <= 0;
+    if (allowHeavySliceClone) {
+      this._lastSpireGlbCloneAt = nowSec;
+    }
     // Pop bottom physical slices from the 18-slice window & spawn real flying 3D skyscraper floor modules!
-    const physicalVisualDrops = Math.min(3, shearedFloors);
+    const physicalVisualDrops = allowHeavySliceClone ? Math.min(2, shearedFloors) : 0;
     for (let k = 0; k < physicalVisualDrops; k++) {
       const sl = rec?.sliceHolders?.find((s) => !s.collapsed);
       if (sl) {
@@ -1406,28 +1424,33 @@ export class BuildingDestructionSystem {
 
     // Advance the 18-slice physical sliding window & trigger Jenga gravity slam on remaining stack!
     if (rec && target.logicalFloorsRemaining > 0) {
-      const activeWindow = advanceTenThousandSpireWindowVisual(rec, shearedFloors, target.logicalFloorsRemaining);
-      target.sliceStates = activeWindow.map((sh, idx) => ({
-        index: idx,
-        kind: sh.kind,
-        assetName: sh.assetName,
-        holder: sh.holder,
-        baseYM: sh.targetYM ?? sh.baseYM,
-        currentYM: (sh.targetYM ?? sh.baseYM) + Math.min(3.2, shearedFloors * 0.85) * 2.6,
-        targetYM: sh.targetYM ?? sh.baseYM,
-        heightM: 2.6,
-        dropVy: -3.5,
-        maxHp: target.spireCurrentFloorMaxHp,
-        hp: target.spireCurrentFloorHp,
-        lootMultiplier: sh.lootMultiplier || 1.0,
-        destroyed: false,
-      }));
-      for (const s of target.sliceStates) {
-        if (s.holder) s.holder.position.y = s.currentYM;
-      }
-      if (rec.crownTargetYM !== undefined) {
-        target.crownTargetYM = rec.crownTargetYM;
-        target.crownDropVy = -4.0;
+      if (allowHeavySliceClone) {
+        const activeWindow = advanceTenThousandSpireWindowVisual(rec, Math.max(1, physicalVisualDrops), target.logicalFloorsRemaining);
+        target.sliceStates = activeWindow.map((sh, idx) => ({
+          index: idx,
+          kind: sh.kind,
+          assetName: sh.assetName,
+          holder: sh.holder,
+          baseYM: sh.targetYM ?? sh.baseYM,
+          currentYM: (sh.targetYM ?? sh.baseYM) + Math.min(3.2, shearedFloors * 0.85) * 2.6,
+          targetYM: sh.targetYM ?? sh.baseYM,
+          heightM: 2.6,
+          dropVy: -3.5,
+          maxHp: target.spireCurrentFloorMaxHp,
+          hp: target.spireCurrentFloorHp,
+          lootMultiplier: sh.lootMultiplier || 1.0,
+          destroyed: false,
+        }));
+        for (const s of target.sliceStates) {
+          if (s.holder) s.holder.position.y = s.currentYM;
+        }
+        if (rec.crownTargetYM !== undefined) {
+          target.crownTargetYM = rec.crownTargetYM;
+          target.crownDropVy = -4.0;
+        }
+      } else if (rec.stratosphereExtension && target.logicalFloorsRemaining > 19) {
+        const frac = Math.max(0.08, Math.min(1.0, target.logicalFloorsRemaining / Math.max(100, rec.logicalTotalFloors || 10000)));
+        rec.stratosphereExtension.scale.y = frac;
       }
     }
 
@@ -1438,66 +1461,90 @@ export class BuildingDestructionSystem {
       40,
       Math.round(target.baseGold * shearedFloors * vaultBonus * milestoneBonus * this.goldValueMult)
     );
-    const barCount = clamp(16 + shearedFloors * 4, 18, 84);
-    const crateCount = clamp((hitVaultFloor ? 2 : 0) + crossedHundredMilestone * 3 + Math.floor(shearedFloors / 5), 0, 7);
-
-    if (vfx) {
-      vfx.spawnDustShockRing({
-        x: target.cx,
-        y: target.cy,
-        floorZM: 0.12,
-        maxRadiusM: 7.5,
-        color: hitVaultFloor ? '#FACC15' : '#38BDF8',
-      });
-      vfx.spawnRubbleBurst({
-        x: target.cx,
-        y: target.cy,
-        zM: 5.4,
-        count: clamp(28 + shearedFloors * 4, 28, 72),
-        spreadPx: target.w * 0.88,
-        speedMult: 1.42,
-        preferGlass: true,
-        preferGold: hitVaultFloor,
-        dirX: pushX,
-        dirY: pushY,
-      });
-      vfx.spawnGoldFountain({
-        x: target.cx,
-        y: target.cy,
-        zM: 4.2,
-        barCount,
-        crateCount,
-        totalValue: totalPayout,
-        spreadPx: target.w * 0.78,
-        fountainBoost: 1.48,
-      });
-    } else {
-      this.addGoldBullion(totalPayout, target.cx, target.cy, { silent: true });
-    }
-
     if (crossedHundredMilestone > 0) {
       this.awardPermits(crossedHundredMilestone * 2, '万层巨塔百层金库突破');
     }
 
-    engine?.audio?.playSliceCollapse?.(hitVaultFloor || shearedFloors >= 5);
-    engine?.shake?.add?.(clamp(0.55 + shearedFloors * 0.04, 0.55, 1.15));
-    if (shearedFloors >= 5 || crossedHundredMilestone > 0) {
-      engine?.hitStop?.trigger?.(0.08, 0.06);
-    }
+    this._accumSpireFloors = (this._accumSpireFloors || 0) + shearedFloors;
+    this._accumSpirePayout = (this._accumSpirePayout || 0) + totalPayout;
+    const allowBurstFx = (nowSec - (this._lastSpireBurstFxAt ?? -9)) >= 0.11
+      || crossedHundredMilestone > 0
+      || target.logicalFloorsRemaining <= 0;
 
-    const fmtGold = totalPayout >= 10000 ? `${(totalPayout / 1000).toFixed(1)}K` : totalPayout.toLocaleString();
-    const shearText = shearedFloors > 1
-      ? `连削 ${shearedFloors} 层!! 剩余 ${target.logicalFloorsRemaining.toLocaleString()} 层 · +${fmtGold} 金砖!`
-      : `轰塌万层塔 1 层! 剩余 ${target.logicalFloorsRemaining.toLocaleString()} 层 · +${fmtGold}!`;
-    engine?.floatTexts?.push({
-      x: target.cx,
-      y: target.cy - 76,
-      text: shearText,
-      color: hitVaultFloor || shearedFloors >= 5 ? '#FEF08A' : '#38BDF8',
-      scale: shearedFloors >= 5 ? 1.46 : 1.26,
-      life: 1.25,
-      maxLife: 1.25,
-    });
+    if (allowBurstFx) {
+      this._lastSpireBurstFxAt = nowSec;
+      const burstFloors = this._accumSpireFloors;
+      const burstPayout = this._accumSpirePayout;
+      this._accumSpireFloors = 0;
+      this._accumSpirePayout = 0;
+
+      const barCount = clamp(12 + burstFloors * 2, 14, 48);
+      const crateCount = clamp((hitVaultFloor ? 2 : 0) + crossedHundredMilestone * 2 + Math.floor(burstFloors / 8), 0, 5);
+
+      if (vfx) {
+        vfx.spawnDustShockRing({
+          x: target.cx,
+          y: target.cy,
+          floorZM: 0.12,
+          maxRadiusM: 7.5,
+          color: hitVaultFloor ? '#FACC15' : '#38BDF8',
+        });
+        vfx.spawnRubbleBurst({
+          x: target.cx,
+          y: target.cy,
+          zM: 5.4,
+          count: clamp(16 + burstFloors * 2, 16, 40),
+          spreadPx: target.w * 0.88,
+          speedMult: 1.42,
+          preferGlass: true,
+          preferGold: hitVaultFloor,
+          dirX: pushX,
+          dirY: pushY,
+        });
+        vfx.spawnGoldFountain({
+          x: target.cx,
+          y: target.cy,
+          zM: 4.2,
+          barCount,
+          crateCount,
+          totalValue: burstPayout,
+          spreadPx: target.w * 0.78,
+          fountainBoost: 1.48,
+        });
+      } else {
+        this.addGoldBullion(burstPayout, target.cx, target.cy, { silent: true });
+      }
+
+      engine?.audio?.playSliceCollapse?.(hitVaultFloor || burstFloors >= 5);
+      engine?.shake?.add?.(clamp(0.55 + burstFloors * 0.04, 0.55, 1.15));
+      if (crossedHundredMilestone > 0) {
+        engine?.hitStop?.trigger?.(0.06, 0.05);
+      }
+
+      const fmtGold = burstPayout >= 10000 ? `${(burstPayout / 1000).toFixed(1)}K` : burstPayout.toLocaleString();
+      const shearText = burstFloors > 1
+        ? `连削 ${burstFloors} 层!! 剩余 ${target.logicalFloorsRemaining.toLocaleString()} 层 · +${fmtGold} 金砖!`
+        : `轰塌万层塔 1 层! 剩余 ${target.logicalFloorsRemaining.toLocaleString()} 层 · +${fmtGold}!`;
+      if (this._activeSpireFloat && this._activeSpireFloat.life > 0.35 && engine?.floatTexts?.includes(this._activeSpireFloat)) {
+        this._activeSpireFloat.text = shearText;
+        this._activeSpireFloat.y = target.cy - 76;
+        this._activeSpireFloat.color = hitVaultFloor || burstFloors >= 5 ? '#FEF08A' : '#38BDF8';
+        this._activeSpireFloat.life = 1.15;
+        this._activeSpireFloat.maxLife = 1.15;
+      } else {
+        const ft = {
+          x: target.cx,
+          y: target.cy - 76,
+          text: shearText,
+          color: hitVaultFloor || burstFloors >= 5 ? '#FEF08A' : '#38BDF8',
+          scale: burstFloors >= 5 ? 1.46 : 1.26,
+          life: 1.15,
+          maxLife: 1.15,
+        };
+        this._activeSpireFloat = ft;
+        engine?.floatTexts?.push(ft);
+      }
+    }
 
     if (target.logicalFloorsRemaining <= 0) {
       this._collapseEntireMegaLandmark(target, vfx, 0);
@@ -1742,12 +1789,13 @@ export class BuildingDestructionSystem {
       const by = cy + dirs[k][1] * span * 0.68;
       if (engine.explosions3D || engine.hd2d) {
         triggerPixelExplosion(engine, {
-          x: bx, y: by, radius: 98 + lv * 14, damage: blastDmg,
+          x: bx, y: by, radius: 98 + lv * 14, damage: 0,
           fromPlayer: true, fromEnemy: false,
           coreColor: '#FEF08A', fireColor: '#F43F5E', smokeColor: '#1E293B',
           label: k === 0 ? '燃气十字殉爆!!' : null, chainDepth: 2,
         });
       }
+      this._applyCollapseCrushToEnemies(bx, by, 98 + lv * 14, blastDmg);
       this.applyExplosionDemolition(bx, by, 98 + lv * 14, blastDmg * 0.88, { fromChain: true });
     }
   }
@@ -1799,14 +1847,18 @@ export class BuildingDestructionSystem {
       }
     }
 
+    const jengaNowSec = engine?.elapsed ?? 0;
     if (!activeSlice.crackedMounted && activeSlice.hp > 0 && activeSlice.hp <= activeSlice.maxHp * 0.52 && activeSlice.holder) {
       activeSlice.crackedMounted = true;
       const tiltDir = (activeSlice.index % 2 === 0 ? 1 : -1);
       activeSlice.holder.rotation.z = tiltDir * 0.065;
-      const crack = mountShanghaiGlbAsset(activeSlice.holder, 'Mod_Rubble_TiltedCrackSlice', {
-        x: 0, y: 0, z: 0, scale: 0.98, generationId: getShanghaiHydrationGeneration(), castShadow: false,
-      });
-      activeSlice.crackNode = crack;
+      if ((jengaNowSec - (this._lastCrackGlbAt ?? -9)) >= 0.25) {
+        this._lastCrackGlbAt = jengaNowSec;
+        const crack = mountShanghaiGlbAsset(activeSlice.holder, 'Mod_Rubble_TiltedCrackSlice', {
+          x: 0, y: 0, z: 0, scale: 0.98, generationId: getShanghaiHydrationGeneration(), castShadow: false,
+        });
+        activeSlice.crackNode = crack;
+      }
     }
 
     if (activeSlice.hp <= 0) {
@@ -1823,7 +1875,9 @@ export class BuildingDestructionSystem {
 
       if (vfx) {
         // Real 3D Sheared Skyscraper Floor flying sideways & shattering on street impact!
-        if (activeSlice.assetName) {
+        const canCloneJengaSlice = (jengaNowSec - (this._lastSpireGlbCloneAt ?? -9)) >= 0.16;
+        if (activeSlice.assetName && canCloneJengaSlice) {
+          this._lastSpireGlbCloneAt = jengaNowSec;
           vfx.spawnTopplingStructureChunk({
             kind: 'skyscraper_slice',
             assetName: activeSlice.assetName,

@@ -8,7 +8,7 @@
 
 import { DRAMA_SERIES } from '../../data/episodes.d4a69171.js';
 import { clamp } from '../PhysicsCollision.87aab21e.js';
-import { initPlayerWeaponArsenal } from '../WeaponsLootAndEvents.96b332b0.js';
+import { initPlayerWeaponArsenal } from '../WeaponsLootAndEvents.8521c7ad.js';
 import { initWorldMounts } from '../MountSystem.7f4b7832.js';
 import { ISLAND_PLAYER_SPAWN } from '../../data/circularIslandGeography.ed83dbb1.js';
 

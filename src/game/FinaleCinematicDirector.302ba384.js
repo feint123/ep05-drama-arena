@@ -15,7 +15,7 @@
  */
 
 import { Easing } from '../../engine/index.bac09bba.js';
-import { triggerPixelExplosion } from './ExplosionAndRangedSystem.8c20f753.js';
+import { triggerPixelExplosion } from './ExplosionAndRangedSystem.3a1643ef.js';
 
 export class FinaleCinematicDirector {
   constructor(engine) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>云海天穹：万层拆迁王 · 3D物理破拆增量游戏</title>
-  <link rel="stylesheet" href="./styles.5b29f5f8.css" />
+  <link rel="stylesheet" href="./styles.7565259a.css" />
 </head>
 <body>
   <div id="app">
@@ -44,19 +44,22 @@
 
       <!-- 动态目标建筑物理断裂 / 10,000层抽层打击进度条（仅靠近或正在破拆建筑时自动浮现） -->
       <div id="targetProgressCard" class="target-progress-card hidden">
-        <div class="target-head-row">
-          <div class="target-title-wrap">
-            <span id="targetTierBadge" class="target-tier-badge">T1</span>
-            <strong id="targetNameText" class="target-name-text">外环海风生煎铺</strong>
+        <div id="targetElevBox" class="target-elev-frame" aria-hidden="true"></div>
+        <div class="target-info-col">
+          <div class="target-head-row">
+            <div class="target-title-wrap">
+              <span id="targetTierBadge" class="target-tier-badge">T1</span>
+              <strong id="targetNameText" class="target-name-text">外环海风生煎铺</strong>
+            </div>
+            <div class="target-floor-wrap">
+              <span id="targetShearPop" class="target-shear-pop hidden">-1 层!!</span>
+              <span id="targetFloorBadge" class="target-floor-badge">余 2 / 2 层</span>
+            </div>
           </div>
-          <div class="target-floor-wrap">
-            <span id="targetShearPop" class="target-shear-pop hidden">-1 层!!</span>
-            <span id="targetFloorBadge" class="target-floor-badge">余 2 / 2 层</span>
+          <div class="target-bar-track">
+            <div id="targetGhostFill" class="target-ghost-fill"></div>
+            <div id="targetHpFill" class="target-hp-fill"></div>
           </div>
-        </div>
-        <div class="target-bar-track">
-          <div id="targetGhostFill" class="target-ghost-fill"></div>
-          <div id="targetHpFill" class="target-hp-fill"></div>
         </div>
       </div>
     </header>
@@ -193,6 +196,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.77f40824.js"></script>
+  <script type="module" src="./src/main.5f7c6a85.js"></script>
 </body>
 </html>

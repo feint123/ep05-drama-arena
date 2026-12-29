@@ -15,13 +15,13 @@ import {
   renderCutsceneLetterbox,
   renderZoneWayfinder,
   renderMinimap,
-} from './ArenaHudRenderer.5f33bb13.js';
+} from './ArenaHudRenderer.5452bd33.js';
 import {
   drawCanvasPixelDiamond,
   drawCanvasBreakBadge,
   drawCanvasMountBadge,
   drawCanvasGoldBarIcon,
-} from '../ui/SvgIcons.023c6175.js';
+} from '../ui/SvgIcons.6bfaafd1.js';
 
 export function renderDramaFrame(engine, rawDt = 0.016) {
   const ctx = engine.ctx;
@@ -53,7 +53,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
         drawCanvasPixelDiamond(ctx, hx, hy - 14, 5, '#38BDF8');
         ctx.font = '900 11px "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#090D16';
+        ctx.strokeStyle = '#081E3D';
         ctx.lineWidth = 3;
         ctx.strokeText('主角(屋后)', hx, hy - 23);
         ctx.fillStyle = '#38BDF8';
@@ -79,7 +79,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
         if (!near) {
           drawCanvasPixelDiamond(ctx, sx - tw * 0.5 - 9, sy - 4, 4.5, col);
         }
-        ctx.strokeStyle = '#090D16';
+        ctx.strokeStyle = '#081E3D';
         ctx.lineWidth = 3;
         ctx.strokeText(label, sx, sy);
         ctx.fillStyle = col;
@@ -102,7 +102,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
           if (d > 125) {
             drawCanvasMountBadge(ctx, sx - tw * 0.5 - 11, sy - 4, col);
           }
-          ctx.strokeStyle = '#090D16';
+          ctx.strokeStyle = '#081E3D';
           ctx.lineWidth = 3;
           ctx.strokeText(label, sx, sy);
           ctx.fillStyle = col;
@@ -127,13 +127,13 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
         ctx.textAlign = 'center';
         const tw = ctx.measureText(tagTxt).width;
         drawCanvasGoldBarIcon(ctx, sx - tw * 0.5 - 10, sy - 16, 0.85);
-        ctx.strokeStyle = '#090D16';
+        ctx.strokeStyle = '#081E3D';
         ctx.lineWidth = 3;
         ctx.strokeText(tagTxt, sx + 3, sy - 12);
         ctx.fillStyle = bo.canCrush ? '#FEF08A' : '#FCA5A5';
         ctx.fillText(tagTxt, sx + 3, sy - 12);
 
-        ctx.fillStyle = '#090D16';
+        ctx.fillStyle = '#081E3D';
         ctx.fillRect(sx - barW * 0.5 - 1, sy - 8, barW + 2, 7);
         ctx.fillStyle = bo.canCrush ? bo.tierColor : '#64748B';
         ctx.fillRect(sx - barW * 0.5, sy - 7, Math.round(barW * pct), 5);
@@ -155,13 +155,13 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
           ctx.textAlign = 'center';
           const tw = ctx.measureText(breakTxt).width;
           drawCanvasBreakBadge(ctx, sx - tw * 0.5 - 12, sy - 22, '#F43F5E');
-          ctx.strokeStyle = '#090D16';
+          ctx.strokeStyle = '#081E3D';
           ctx.lineWidth = 3;
           ctx.strokeText(breakTxt, sx + 4, sy - 18);
           ctx.fillStyle = '#FACC15';
           ctx.fillText(breakTxt, sx + 4, sy - 18);
         } else if (e.windup > 0) {
-          ctx.fillStyle = '#090D16';
+          ctx.fillStyle = '#081E3D';
           ctx.fillRect(sx - 13, sy - 34, 26, 26);
           ctx.fillStyle = '#F43F5E';
           ctx.fillRect(sx - 11, sy - 32, 22, 22);
@@ -176,7 +176,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
           ctx.textAlign = 'center';
           const tw = ctx.measureText(e.eliteName).width;
           drawCanvasPixelDiamond(ctx, sx - tw * 0.5 - 9, sy - 18, 4, themeCol);
-          ctx.strokeStyle = '#090D16';
+          ctx.strokeStyle = '#081E3D';
           ctx.lineWidth = 3;
           ctx.strokeText(e.eliteName, sx + 3, sy - 14);
           ctx.fillStyle = themeCol;
@@ -184,7 +184,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
         }
         if (!e.isBoss && (e.hp < e.maxHp || e.isElite)) {
           const bw = e.isElite ? 48 : 34;
-          ctx.fillStyle = '#090D16';
+          ctx.fillStyle = '#081E3D';
           ctx.fillRect(sx - bw * 0.5 - 1, sy - 7, bw + 2, 6);
           ctx.fillStyle = e.isElite ? '#FACC15' : '#F43F5E';
           ctx.fillRect(sx - bw * 0.5, sy - 6, Math.round(bw * (e.hp / e.maxHp)), 4);
@@ -192,7 +192,10 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
       }
     }
 
-    // 2. Projected Floating Combat Damage Numbers & World Discovery Prompts
+    // 2. Projected Floating Combat Damage Numbers & World Discovery Prompts (cap active CJK strokeText draw load!)
+    if (engine.floatTexts.length > 14) {
+      engine.floatTexts.splice(0, engine.floatTexts.length - 14);
+    }
     for (const ft of engine.floatTexts) {
       const pt = engine.hd2d.projectToScreen(ft.x, ft.y, (engine.player?.elevationPx || 0) + 48);
       if (!pt.visible) continue;
@@ -200,7 +203,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
       ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.45);
       ctx.font = `900 ${Math.round(16 * ft.scale)}px "PingFang SC", system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.strokeStyle = '#090D16';
+      ctx.strokeStyle = '#081E3D';
       ctx.lineWidth = 4;
       ctx.strokeText(ft.text, Math.round(pt.x), Math.round(pt.y));
       ctx.fillStyle = ft.color;
@@ -220,7 +223,7 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
       ctx.font = 'bold 13px "PingFang SC", system-ui, sans-serif';
       const tw = Math.min(310, ctx.measureText(b.text).width + 22);
       ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#090D16';
+      ctx.strokeStyle = '#081E3D';
       ctx.lineWidth = 3;
       ctx.fillRect(bx - tw * 0.5, by - 22, tw, 28);
       ctx.strokeRect(bx - tw * 0.5, by - 22, tw, 28);
