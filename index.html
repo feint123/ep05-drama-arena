@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
-  <link rel="stylesheet" href="./styles.6afdbe20.css" />
+  <link rel="stylesheet" href="./styles.06d81cd1.css" />
 </head>
 <body>
   <div id="app">
@@ -116,18 +116,32 @@
         </div>
       </div>
 
+      <!-- V41 三大剧本专属剧情驱动玩法状态条（魔都金牌闪送 / 九霄境界炼丹悟道 / 404电梯副本与SAN理智） -->
+      <div id="seriesGameplayBar" class="series-gameplay-bar hidden">
+        <span id="sgpBadge" class="sgp-badge">魔都金牌闪送</span>
+        <span id="sgpPrimary" class="sgp-primary">待取餐：【沈大成蟹粉生煎】➔ 外滩和平大饭店</span>
+        <div class="sgp-meter-wrap">
+          <span id="sgpMeterLabel" class="sgp-meter-label">完好度</span>
+          <div class="sgp-meter-track">
+            <div id="sgpMeterFill" class="sgp-meter-fill"></div>
+          </div>
+          <span id="sgpMeterVal" class="sgp-meter-val">100%</span>
+        </div>
+        <span id="sgpSubBadge" class="sgp-sub-badge">五星单 0</span>
+      </div>
+
       <!-- 规则怪谈专属：血字实时规则条 -->
       <div id="ruleBanner" class="rule-banner hidden">
         <span class="rule-tag">404 血字规则</span>
         <strong id="ruleBannerText"></strong>
       </div>
 
-      <!-- 自由漫游模式专属：三大世界切换与进店打卡导览栏 -->
+      <!-- 自由漫游模式专属：三大异构世界切换与进店打卡导览栏 -->
       <div id="freeRoamBar" class="free-roam-bar hidden">
         <span id="roamTagBadge" class="roam-tag">自由漫游</span>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_urban_reborn" data-icon="city">都市商业街</button>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_xianxia_sys" data-icon="mountain">青云仙宗</button>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_rule_horror" data-icon="lantern">404怪谈区</button>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_urban_reborn" data-icon="city">魔都小上海</button>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_xianxia_sys" data-icon="mountain">九霄六仙峰</button>
+        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_rule_horror" data-icon="lantern">404公寓副本</button>
         <button id="roamSpotBtn" class="roam-pill spot voxel-btn" type="button">进店/景点打卡</button>
         <button id="roamToStoryBtn" class="roam-pill story voxel-btn" type="button">切回开拍</button>
       </div>
@@ -261,7 +275,7 @@
               <h1>夜猫 24H · 3D像素短剧片场</h1>
               <span class="rec-live-pill"><i class="rec-led"></i>3D LIVE SET</span>
             </div>
-            <p>上帝视角 16px/m 微缩沙盘摄影棚 · 15集高能反杀 · 全建筑可进</p>
+            <p>微缩魔都小上海 · 九霄云海腾云六仙峰 · 404公寓周期传送四大副本</p>
           </div>
         </div>
 
@@ -383,6 +397,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.77b07a79.js"></script>
+  <script type="module" src="./src/main.b59a21d4.js"></script>
 </body>
 </html>
