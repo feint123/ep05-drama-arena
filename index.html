@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
-  <link rel="stylesheet" href="./styles.1fc6fc7d.css" />
+  <title>云海天穹：万层拆迁王 · 3D物理破拆增量游戏</title>
+  <link rel="stylesheet" href="./styles.5b29f5f8.css" />
 </head>
 <body>
   <div id="app">
@@ -12,252 +12,85 @@
     <canvas id="gameCanvas"></canvas>
     <div id="screenFx" class="screen-fx"></div>
 
-    <!-- 16-bit 3D体素风顶部战斗 HUD（含漫剧 BOSS 接管条） -->
+    <!-- 极简直观顶部 HUD：中心大号 3D 金砖跳字器 + 动态目标大楼/10,000层破拆进度条 + 右上三图标 -->
     <header id="hudTop" class="hud-top hidden">
-      <div class="hud-normal-layer">
-        <div class="hud-row">
-          <div class="hud-hp-wrap">
-            <span id="hudActBadge" class="hud-badge">EP 01</span>
-            <div class="hp-rage-stack">
-              <div class="hp-bar-track">
-                <div id="hudHpFill" class="hp-bar-fill"></div>
-                <span id="hudHpText" class="hp-bar-text">165 / 165</span>
-              </div>
-              <div class="hp-inline-rage" title="怒气能量">
-                <div id="hudInlineRageFill" class="hp-inline-rage-fill"></div>
-              </div>
-            </div>
+      <div class="hud-top-bar">
+        <!-- 左上：岛心万层塔进度锚点 + 狂拆连击倍率胶囊（仅在连拆激活时渐进显现） -->
+        <div class="hud-left-cluster">
+          <div id="hudSpireGoalPill" class="spire-goal-pill" title="向环形海岛中心推进，轰塌 10,000 层通天金库巨塔">
+            <span id="hudSpireGoalIcon" class="spire-goal-ico"></span>
+            <span id="hudSpireGoalText">万层塔 余 10,000 层</span>
           </div>
-
-          <div class="hud-timer-box">
-            <span id="hudActName" class="hud-mode-tag">第1集 · 豪门订婚宴</span>
-            <div class="hud-timer-line">
-              <strong id="hudTimer" class="hud-timer-val">00:00</strong>
-              <span class="hud-hype-chip">爽度 <b id="hudHype">0</b></span>
-              <span id="hudEcoDexChip" class="hud-ecodex-chip" title="宝可梦式生态灵宠图鉴"></span>
-            </div>
-            <span id="hudWeather" class="hud-weather-pill">婚礼花瓣雨</span>
-          </div>
-
-          <div class="hud-right-box">
-            <span id="hudWaveChip" class="hud-kill-chip">第1/2波</span>
-            <span id="hudKillChip" class="hud-kill-chip kills"></span>
-            <button id="radarBtn" class="hud-ico-btn voxel-btn" type="button" title="折叠/展开小地图雷达 (快捷键 M)"></button>
-            <button id="soundBtn" class="hud-ico-btn voxel-btn" type="button" title="音效开关"></button>
-            <button id="pauseBtn" class="hud-ico-btn voxel-btn" type="button" title="暂停"></button>
+          <div id="incBlitzBar" class="blitz-heat-pill hidden" title="连续破拆可续秒并叠高金砖爆率">
+            <div id="incBlitzFill" class="blitz-heat-fill"></div>
+            <span id="incBlitzText" class="blitz-heat-text">狂拆 1.0x · 60s</span>
           </div>
         </div>
 
-        <div class="xp-bar-track" title="本波清场进度">
-          <div id="hudWaveFill" class="xp-bar-fill"></div>
+        <!-- 正中视觉核心：超爽弹跳 3D 999.9 金砖计数器 -->
+        <div id="hudGoldBox" class="hero-gold-counter">
+          <span id="incGoldIcon" class="hero-gold-ico"></span>
+          <strong id="incGoldVal" class="hero-gold-val">0</strong>
+          <span id="incRateChip" class="hero-rate-chip hidden">+0/s</span>
         </div>
 
-        <div class="hud-sub-row">
-          <div class="fever-wrap">
-            <span class="fever-tag">怒气</span>
-            <div class="fever-track">
-              <div id="hudRageFill" class="fever-fill"></div>
-              <span id="hudRageText" class="fever-text">30%</span>
-            </div>
-          </div>
-          <div id="hudGoldfingers" class="goldfinger-strip"></div>
-          <span id="hudCombo" class="combo-pill hidden">0 HIT</span>
+        <!-- 右上：雷达、音效、暂停 -->
+        <div class="hud-right-cluster">
+          <button id="radarBtn" class="hud-ico-btn voxel-btn" type="button" title="切换环形雷达地图 (M)"></button>
+          <button id="soundBtn" class="hud-ico-btn voxel-btn" type="button" title="音效开关"></button>
+          <button id="pauseBtn" class="hud-ico-btn voxel-btn" type="button" title="暂停"></button>
         </div>
       </div>
 
-      <!-- 漫剧 BOSS 接管条 -->
-      <div id="bossHud" class="boss-bar-wrap hidden">
-        <div class="boss-comic-hazard"></div>
-        <div class="boss-inner">
-          <div class="boss-head-row">
-            <div class="boss-portrait-box">
-              <img id="bossPortrait" class="pixel-img" alt="BOSS" />
-            </div>
-            <div class="boss-name-block">
-              <div class="boss-title-line">
-                <strong id="bossName" class="boss-name">反派 BOSS</strong>
-                <span id="bossComicStamp" class="boss-comic-stamp">BOSS 来袭!</span>
-              </div>
-              <div class="boss-phase-row">
-                <div class="boss-phase-pips" id="bossPhasePips">
-                  <span class="pip is-active" data-p="1">I</span>
-                  <span class="pip" data-p="2">II</span>
-                  <span class="pip" data-p="3">III</span>
-                </div>
-                <span id="bossHpText" class="boss-hp-num">1700 / 1700</span>
-              </div>
-            </div>
+      <!-- 动态目标建筑物理断裂 / 10,000层抽层打击进度条（仅靠近或正在破拆建筑时自动浮现） -->
+      <div id="targetProgressCard" class="target-progress-card hidden">
+        <div class="target-head-row">
+          <div class="target-title-wrap">
+            <span id="targetTierBadge" class="target-tier-badge">T1</span>
+            <strong id="targetNameText" class="target-name-text">外环海风生煎铺</strong>
           </div>
-
-          <div class="boss-track">
-            <div id="bossHpGhost" class="boss-ghost"></div>
-            <div id="bossHpFill" class="boss-fill"></div>
-            <span class="boss-phase-notch" style="left: 33.3%"></span>
-            <span class="boss-phase-notch" style="left: 66.6%"></span>
-          </div>
-
-          <div id="bossPoiseRow" class="boss-poise-row">
-            <span class="poise-label">破防韧性</span>
-            <div class="boss-poise-track">
-              <div id="bossPoiseFill" class="boss-poise-fill"></div>
-            </div>
-            <span id="bossPoiseText" class="poise-val">240 / 240</span>
-          </div>
-
-          <div class="boss-mini-status">
-            <span class="mini-hp-label">主角 HP</span>
-            <div class="mini-hp-track">
-              <div id="bossMiniHpFill" class="mini-hp-fill"></div>
-              <span id="bossMiniHpText" class="mini-hp-text">165/165</span>
-            </div>
-            <span id="bossMiniRage" class="mini-rage-pill">怒气 30%</span>
-            <button id="bossPauseBtn" class="hud-ico-btn mini voxel-btn" type="button" title="暂停"></button>
+          <div class="target-floor-wrap">
+            <span id="targetShearPop" class="target-shear-pop hidden">-1 层!!</span>
+            <span id="targetFloorBadge" class="target-floor-badge">余 2 / 2 层</span>
           </div>
         </div>
-      </div>
-
-      <!-- V42 三大剧本专属剧情驱动玩法状态条（云海金牌闪送 / 九霄境界炼丹悟道 / 404电梯副本与SAN理智） -->
-      <div id="seriesGameplayBar" class="series-gameplay-bar hidden">
-        <span id="sgpBadge" class="sgp-badge">云海金牌闪送</span>
-        <span id="sgpPrimary" class="sgp-primary">待取餐：【金鼎蟹黄生煎】➔ 黄金湾大饭店</span>
-        <div class="sgp-meter-wrap">
-          <span id="sgpMeterLabel" class="sgp-meter-label">完好度</span>
-          <div class="sgp-meter-track">
-            <div id="sgpMeterFill" class="sgp-meter-fill"></div>
-          </div>
-          <span id="sgpMeterVal" class="sgp-meter-val">100%</span>
+        <div class="target-bar-track">
+          <div id="targetGhostFill" class="target-ghost-fill"></div>
+          <div id="targetHpFill" class="target-hp-fill"></div>
         </div>
-        <span id="sgpSubBadge" class="sgp-sub-badge">五星单 0</span>
-      </div>
-
-      <!-- 规则怪谈专属：血字实时规则条 -->
-      <div id="ruleBanner" class="rule-banner hidden">
-        <span class="rule-tag">404 血字规则</span>
-        <strong id="ruleBannerText"></strong>
-      </div>
-
-      <!-- 自由漫游模式专属：三大异构世界切换与进店打卡导览栏 -->
-      <div id="freeRoamBar" class="free-roam-bar hidden">
-        <span id="roamTagBadge" class="roam-tag">自由漫游</span>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_urban_reborn" data-icon="city">云海黄金湾</button>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_xianxia_sys" data-icon="mountain">九霄六仙峰</button>
-        <button class="roam-pill voxel-btn" type="button" data-roam-world="series_rule_horror" data-icon="lantern">404公寓副本</button>
-        <button id="roamSpotBtn" class="roam-pill spot voxel-btn" type="button">进店/景点打卡</button>
-        <button id="roamToStoryBtn" class="roam-pill story voxel-btn" type="button">切回开拍</button>
       </div>
     </header>
 
-    <!-- 幕间横幅提示 -->
+    <!-- 简短高光事件吐司横幅 -->
     <div id="actBanner" class="act-banner hidden">
       <strong id="actBannerTitle"></strong>
       <span id="actBannerSub"></span>
     </div>
 
-    <!-- 漫剧分镜 Cut-in -->
-    <div id="dramaCutin" class="drama-cutin hidden">
-      <div class="cutin-inner">
-        <img id="cutinImg" class="pixel-img cutin-img" alt="" />
-        <div class="cutin-copy">
-          <span id="cutinKicker" class="cutin-kicker">SIGNATURE ULTIMATE</span>
-          <strong id="cutinTitle" class="cutin-title"></strong>
-          <p id="cutinQuote" class="cutin-quote"></p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 漫剧实时剧情字幕条 -->
-    <div id="dramaSubtitle" class="drama-subtitle hidden" aria-live="polite">
-      <span id="subSpeaker" class="sub-speaker">豪门大少</span>
-      <p id="subText" class="sub-text"></p>
-    </div>
-
-    <!-- 动效配音台词演出剧场 -->
-    <section id="dramaTheater" class="drama-theater hidden" aria-live="polite">
-      <div class="theater-top-bar">
-        <span id="theaterEpTag" class="theater-ep-tag">CH-01 · 第 01 集</span>
-        <div id="theaterProgress" class="theater-progress"></div>
-        <button id="theaterSkipBtn" class="theater-skip-btn voxel-btn" type="button">跳过演出</button>
-      </div>
-
-      <div id="theaterStage" class="theater-stage">
-        <div id="theaterLeft" class="theater-actor left">
-          <img id="theaterLeftImg" class="pixel-img theater-portrait" alt="主角" />
-          <span id="theaterLeftName" class="actor-plate">主角</span>
-        </div>
-
-        <div id="theaterStamp" class="theater-stamp hidden">啪!! 退婚书</div>
-
-        <div id="theaterRight" class="theater-actor right">
-          <img id="theaterRightImg" class="pixel-img theater-portrait" alt="反派" />
-          <span id="theaterRightName" class="actor-plate">反派</span>
-        </div>
-      </div>
-
-      <div id="theaterBox" class="theater-dialog-box voxel-panel">
-        <div class="theater-dialog-head">
-          <span id="theaterSpeaker" class="theater-speaker">苏家大少</span>
-          <span id="theaterVoicePill" class="theater-voice-pill">3D 实景片场运镜 · 语音演出</span>
-        </div>
-        <p id="theaterText" class="theater-text"></p>
-        <div id="theaterNextHint" class="theater-next-hint">点击屏幕任意位置 / 空格切换镜头</div>
-      </div>
-    </section>
-
-    <!-- 手机轻量单手/双指操作区 + 左下角增量破拆实时升级坞 -->
+    <!-- 底部单指拇指渐进式披露升级坞（开局仅 1 个按钮，随金币与推平栋数逐级解锁！） -->
     <div id="controlsLayer" class="controls-layer hidden">
-      <aside id="incrementalDock" class="incremental-dock voxel-panel" aria-label="增量破拆升级台">
-        <div id="incBlitzBar" class="inc-blitz-bar hidden" title="财阀防暴倒计时：破拆楼层与大楼可无限续秒并叠高狂拆金砖倍率，归零无惩罚自动结算颁发拆迁批文">
-          <div id="incBlitzFill" class="inc-blitz-fill"></div>
-          <span id="incBlitzText" class="inc-blitz-text">防暴狂拆 60.0s · 1.0x</span>
+      <aside id="incrementalDock" class="thumb-upgrade-dock" aria-label="单指破拆升级栏">
+        <!-- 顶部情境胶囊行：仅在骑乘载具或达成里程碑后按需显示 -->
+        <div id="contextPillRow" class="context-pill-row">
+          <button id="btnMount" class="ctx-pill dismount voxel-btn hidden" type="button"></button>
+          <button id="incRebuildBtn" class="ctx-pill prestige voxel-btn hidden" type="button"></button>
+          <button id="incBlueprintBtn" class="ctx-pill blueprint voxel-btn hidden" type="button"></button>
+          <button id="incRankBtn" class="ctx-pill rank voxel-btn hidden" type="button"></button>
         </div>
-        <div class="inc-dock-head">
-          <div class="inc-gold-box" title="拆迁黑卡金砖（破拆建筑与击败反派掉落）">
-            <span id="incGoldIcon" class="inc-gold-ico"></span>
-            <strong id="incGoldVal" class="inc-gold-val">0</strong>
-            <span id="incRateChip" class="inc-rate-chip">+0/s</span>
-          </div>
-          <span id="incTierBadge" class="inc-tier-badge">T1 街铺级</span>
-          <button id="incRebuildBtn" class="inc-rebuild-btn voxel-btn hidden" type="button" title="一键翻新全城废墟（推平>=5栋可永久提升+50%财阀估值并获龙王拆迁批文，快捷键 G）"></button>
+
+        <!-- 主升级大按钮网格：1 -> 2 -> 3 -> 4 渐进展开 -->
+        <div id="incUpgradeGrid" class="thumb-upgrade-grid cols-1">
+          <button class="thumb-upg-card voxel-btn" type="button" data-inc-upg="power"></button>
+          <button class="thumb-upg-card voxel-btn hidden" type="button" data-inc-upg="magnet"></button>
+          <button class="thumb-upg-card voxel-btn hidden" type="button" data-inc-upg="drones"></button>
+          <button class="thumb-upg-card voxel-btn hidden" type="button" data-inc-upg="valuation"></button>
         </div>
-        <div id="incUpgradeGrid" class="inc-upgrade-grid">
-          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="power" title="提升破拆硬度等级 T1-T6、拆楼伤害与推土机冲撞 (快捷键 1)"></button>
-          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="magnet" title="扩大3D金砖真空磁吸半径与拆楼冲击波范围 (快捷键 2)"></button>
-          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="drones" title="部署3D黑金自动破拆无人机巡航激光拆楼 (快捷键 3)"></button>
-          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="valuation" title="指数提升全城房产与反派爆出的金砖估值倍率 (快捷键 4)"></button>
-        </div>
-        <div class="inc-meta-row">
-          <button id="incBlueprintBtn" class="inc-meta-btn bp voxel-btn" type="button" title="打开【龙王拆迁批文·六大蓝图黑科技】永久元成长树 (快捷键 B)"></button>
-          <button id="incRankBtn" class="inc-meta-btn rank voxel-btn" type="button" title="打开 B站 Toy 官方云海拆迁五榜"></button>
-        </div>
+
+        <span id="oneFingerHint" class="one-finger-hint">单指按住屏幕任意位置拖动走位 · 靠近建筑或反派自动破拆吸金</span>
       </aside>
-
-      <span class="fullscreen-drag-hint">拖动走位怼墙自动拆楼 / WASD · 1-4升级 · G镀金转生 · B拆迁蓝图</span>
-
-      <div class="action-pad">
-        <div class="tactical-util-row">
-          <button id="btnInteract" class="util-pill interact voxel-btn" type="button" title="收服萌宠 / 拾取武器 / 房间互动 (快捷键 E)"></button>
-          <button id="btnMount" class="util-pill mount voxel-btn" type="button" title="靠近2D像素坐骑骑乘或召唤 (快捷键 F)"></button>
-          <button id="btnSwitchWeapon" class="util-pill weapon voxel-btn" type="button" title="切换已拾取的武器匣装备 (快捷键 Tab / R)"></button>
-          <button id="btnAutoAtk" class="auto-atk-pill is-on voxel-btn" type="button"></button>
-        </div>
-        <div class="action-btn-row">
-          <button id="btnUlt" class="act-btn ult disabled" type="button">
-            <strong id="btnUltLabel">大招</strong>
-            <small>满怒释放</small>
-          </button>
-          <button id="btnDash" class="act-btn dash" type="button">
-            <strong id="btnDashLabel">闪避防反</strong>
-            <small>红光反杀</small>
-          </button>
-          <button id="btnAttack" class="act-btn atk compact" type="button">
-            <strong id="btnAttackLabel">连招</strong>
-            <small>J 补刀</small>
-          </button>
-        </div>
-      </div>
     </div>
 
-    <!-- V32：GTA5 切换主角式卫星三级拉升/俯冲战术遥测取景层 -->
+    <!-- GTA5 三级穿云俯冲登岛取景层 -->
     <div id="gtaSwitchOverlay" class="gta-switch-overlay hidden" aria-hidden="true">
       <div class="gta-corner tl"></div>
       <div class="gta-corner tr"></div>
@@ -268,162 +101,71 @@
       </div>
       <div class="gta-telemetry-top voxel-panel">
         <span id="gtaStatusBadge" class="gta-status-badge"></span>
-        <span id="gtaAltBadge" class="gta-alt-badge">ALT 106M</span>
+        <span id="gtaAltBadge" class="gta-alt-badge">ALT 112M</span>
       </div>
       <div class="gta-telemetry-bottom voxel-panel">
-        <strong id="gtaDistrictText" class="gta-district-text">云海黄金湾繁华街区</strong>
-        <span id="gtaCoordsText" class="gta-coords-text">X:020m · Z:016m</span>
+        <strong id="gtaDistrictText" class="gta-district-text">云海天穹 · 黄金环岛</strong>
+        <span id="gtaCoordsText" class="gta-coords-text">ISLAND RING -> 10,000F SPIRE</span>
       </div>
     </div>
 
-    <!-- V32：打败关底 Boss / 主角阵亡 2.35:1 实时 3D 电影运镜演出层 -->
-    <div id="finaleCinemaOverlay" class="finale-cinema-overlay hidden" aria-live="polite">
-      <div class="finale-letterbox-top">
-        <span id="finaleKickerPill" class="finale-kicker-pill"></span>
-        <span class="finale-skip-hint">点击屏幕跳过特写</span>
-      </div>
-      <div class="finale-letterbox-bottom">
-        <strong id="finaleBannerTitle" class="finale-banner-title"></strong>
-        <p id="finaleBannerSub" class="finale-banner-sub"></p>
-      </div>
-    </div>
-
-    <!-- V32：上帝视角微缩沙盘 3D 像素艺术片场录像厅主界面（全面适配 Toy 安全区） -->
+    <!-- 纯净单入口开始界面：360° 环形海岛 & 10,000 层通天巨塔 3D 沙盘全景 -->
     <section id="startOverlay" class="lobby-3d-overlay">
       <div id="lobbyPortalFlash" class="lobby-portal-flash"></div>
 
-      <!-- 顶部 3D 霓虹场记灯箱栏 -->
       <header class="lobby-top-deck">
         <div class="lobby-brand-plaque voxel-panel">
           <span id="lobbyBrandIcon" class="brand-svg-badge"></span>
           <div class="brand-titles">
             <div class="brand-title-row">
-              <h1>夜猫 24H · 3D像素短剧片场</h1>
-              <span class="rec-live-pill"><i class="rec-led"></i>3D LIVE SET</span>
+              <h1>云海天穹 · 万层拆迁王</h1>
+              <span class="island-mode-pill">10,000F 物理破拆</span>
             </div>
-            <p>虚构财阀都会【云海市·黄金湾】 · 九霄云海腾云六仙峰 · 404公寓周期传送四大副本</p>
+            <p>360° 黄金海岛放射都会 · 由外环沙滩一路轰塌至岛心 10,000 层通天金库巨塔</p>
           </div>
         </div>
 
         <div class="lobby-util-group">
-          <button id="lobbySoundBtn" class="voxel-action-chip" type="button"></button>
           <button id="lobbyRerollBtn" class="voxel-action-chip pink" type="button"></button>
-          <button id="lobbyBlueprintBtn" class="voxel-action-chip cyan" type="button"></button>
-          <button id="lobbyRankBtn" class="voxel-action-chip emerald" type="button"></button>
-          <button id="lobbyCodexBtn" class="voxel-action-chip gold" type="button"></button>
+          <button id="lobbySoundBtn" class="voxel-action-chip" type="button"></button>
+          <button id="lobbyBlueprintBtn" class="voxel-action-chip cyan hidden" type="button"></button>
+          <button id="lobbyRankBtn" class="voxel-action-chip emerald hidden" type="button"></button>
         </div>
       </header>
 
-      <!-- 中部透明 3D 上帝视角沙盘视窗 + 左侧悬浮紧凑 3D 选角铭牌 -->
       <div class="lobby-stage-window">
         <aside class="lobby-cast-card voxel-panel">
-          <div class="cast-avatar-frame">
-            <img id="lobbyHeroAvatar" class="pixel-img" alt="当前主演" />
-            <span class="cast-turntable-tag">3D 转台选角</span>
-          </div>
+          <img id="lobbyHeroAvatar" class="pixel-img cast-avatar-img" alt="拆迁主角" />
           <div class="cast-meta">
             <div class="cast-name-line">
-              <strong id="lobbyHeroName">像素主角</strong>
-              <span id="lobbyHeroSeed" class="seed-tag">#DRAMA</span>
+              <strong id="lobbyHeroName">像素拆迁王</strong>
+              <span id="lobbyHeroSeed" class="seed-tag">#GOLD</span>
             </div>
-            <p id="lobbySeriesQuote" class="cast-quote"></p>
-            <div id="lobbyWeaponTag" class="cast-weapon-line"></div>
+            <span id="lobbyProgressTag" class="cast-weapon-line"></span>
           </div>
         </aside>
       </div>
 
-      <!-- 底部 3D 体素录像带货架 + 5 碟机械弹出选集控制台 -->
-      <footer class="lobby-bottom-console voxel-panel">
-        <div class="console-top-row">
-          <div id="lobbySeriesTabs" class="series-voxel-tabs" role="tablist"></div>
-
-          <div class="console-cta-group">
-            <button id="lobbyFreeRoamBtn" class="btn-voxel emerald" type="button"></button>
-            <button id="lobbyPlayNowBtn" class="btn-voxel gold-primary" type="button"></button>
-          </div>
-        </div>
-
-        <div id="lobbyEpisodeDeck" class="episode-laserdisc-deck"></div>
+      <footer class="lobby-single-entry">
+        <button id="lobbyStartBtn" class="btn-start-giant voxel-btn" type="button"></button>
+        <span class="lobby-one-finger-sub">单指拖动即可丝滑畅玩 · 自动拆楼 / 自动打怪爆金砖 / 靠近载具自动驾驶</span>
       </footer>
     </section>
-
-    <!-- V31 电影级子弹时间 2选1 剧情分支演出层（零背景模糊，直透 0.065x 慢镜 3D 世界） -->
-    <div id="branchOverlay" class="cinema-choice-backdrop hidden">
-      <div class="cinema-letterbox-top">
-        <span id="branchCinemaTag" class="cinema-cam-pill"></span>
-        <span class="cinema-key-hint">悬停预览3D机位 · 按 [1] / [2] 秒选</span>
-      </div>
-
-      <div class="cinema-choice-stage">
-        <div class="cinema-prompt-header">
-          <span id="branchKicker" class="kicker-pill yellow">开场爽点抉择</span>
-          <h2 id="branchPrompt" class="cinema-prompt-title"></h2>
-        </div>
-        <div id="branchOptions" class="cinema-monolith-grid cols-2"></div>
-      </div>
-    </div>
-
-    <!-- V31 电影级子弹时间 系统金手指三选一觉醒层 -->
-    <div id="goldfingerOverlay" class="cinema-choice-backdrop hidden">
-      <div class="cinema-letterbox-top">
-        <span id="gfCinemaTag" class="cinema-cam-pill cyan"></span>
-        <span class="cinema-key-hint">悬停切换3D星盘气场 · 按 [1] [2] [3] 觉醒</span>
-      </div>
-
-      <div class="cinema-choice-stage">
-        <div class="cinema-prompt-header">
-          <span class="kicker-pill cyan">幕间清场 · 系统外挂觉醒</span>
-          <h2 class="cinema-prompt-title">选一块爽文金手指碑牌，迎战下一幕高能反转！</h2>
-        </div>
-        <div id="goldfingerOptions" class="cinema-monolith-grid cols-3"></div>
-      </div>
-    </div>
 
     <!-- 暂停弹窗 -->
     <div id="pauseOverlay" class="overlay-backdrop hidden">
       <div class="arcade-card compact-card voxel-panel">
-        <h2>片场中场休息</h2>
-        <p class="sub-tip">已默认开启<strong>音游节拍自动连招</strong>：全屏任意位置拖动走位靠近反派即可按节拍挥招，看到红光 <strong>!</strong> 一键按【闪避防反】触发子弹时间反杀！</p>
+        <h2>拆迁中场休息</h2>
+        <p class="sub-tip">单指在屏幕任意位置拖动即可移动：靠近大楼<strong>自动物理破拆</strong>，击败财阀守卫<strong>爆出 3D 金砖</strong>，走向路边摩托/电驴<strong>自动上车冲撞</strong>！</p>
         <div class="btn-stack">
-          <button id="resumeBtn" class="btn-voxel gold-primary" type="button">继续开拍</button>
-          <button id="freeExplorePauseBtn" class="btn-voxel emerald" type="button">自由漫游本世界（全建筑可进）</button>
-          <button id="restartBtn" class="btn-voxel slate" type="button">重拍本集</button>
-          <button id="homeFromPauseBtn" class="btn-voxel slate" type="button">返回 3D 录像厅</button>
+          <button id="resumeBtn" class="btn-voxel gold-primary" type="button">继续破拆</button>
+          <button id="openBpFromPauseBtn" class="btn-voxel emerald" type="button">拆迁蓝图科技与五榜</button>
+          <button id="homeFromPauseBtn" class="btn-voxel slate" type="button">返回海岛全景首页</button>
         </div>
       </div>
     </div>
 
-    <!-- 杀青结算弹窗 -->
-    <div id="resultOverlay" class="overlay-backdrop hidden">
-      <div class="arcade-card result-card voxel-panel">
-        <div class="result-head">
-          <span id="resultTypeTag" class="kicker-pill yellow">正统爽文杀青</span>
-          <span id="resultBadge" class="rank-badge">SSS</span>
-        </div>
-        <h2 id="resultTitle" class="result-title">杀青大吉</h2>
-        <p id="resultDesc" class="result-desc"></p>
-        <div id="resultMetrics" class="metrics-grid"></div>
-        <div id="resultShareSlot"></div>
-        <div class="result-actions">
-          <button id="nextEpBtn" class="btn-voxel gold-primary" type="button">下一集</button>
-          <button id="replayEpBtn" class="btn-voxel slate" type="button">重刷本集</button>
-          <button id="backTheaterBtn" class="btn-voxel slate" type="button">回 3D 录像厅</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 结局图鉴弹窗 -->
-    <div id="codexOverlay" class="overlay-backdrop hidden">
-      <div class="arcade-card codex-card voxel-panel">
-        <div class="codex-head">
-          <h3 id="codexHeading">三部爆款短剧 · 全 15 集杀青图鉴</h3>
-          <button id="closeCodexBtn" class="close-btn voxel-btn" type="button" aria-label="关闭"></button>
-        </div>
-        <div id="codexBody" class="codex-body"></div>
-      </div>
-    </div>
-
-    <!-- 第四步：龙王拆迁批文蓝图科技树 & B站 Toy 云海拆迁五榜双页签弹窗 -->
+    <!-- 龙王拆迁批文蓝图科技树 & B站 Toy 云海拆迁五榜双页签弹窗 -->
     <div id="blueprintRankOverlay" class="overlay-backdrop hidden">
       <div class="arcade-card bp-rank-card voxel-panel">
         <div class="bp-modal-head">
@@ -451,6 +193,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.980d2d8a.js"></script>
+  <script type="module" src="./src/main.d608957c.js"></script>
 </body>
 </html>
