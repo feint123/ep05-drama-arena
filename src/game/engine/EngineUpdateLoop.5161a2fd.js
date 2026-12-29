@@ -144,7 +144,8 @@ export function stepEngineUpdate(dt, rawDt) {
     const waterMult = p.waterSpeedMult || 1.0;
     const sandMult = p.sandSpeedMult || 1.0;
     const seriesMult = this.seriesGameplay?.getMoveSpeedMultiplier?.() || 1.0;
-    const moveSpd = mountBase * petBoost * indoorMult * waterMult * sandMult * seriesMult;
+    const nitroMult = this.buildingDestruction?.getMoveSpeedMultiplier?.() || 1.0;
+    const moveSpd = mountBase * petBoost * indoorMult * waterMult * sandMult * seriesMult * nitroMult;
     if (len > 0.05) {
       const dirX = mx / len;
       const dirY = my / len;

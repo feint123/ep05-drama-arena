@@ -17,14 +17,15 @@ import {
   getEpisodeById,
   getNextEpisode,
 } from './data/episodes.d4a69171.js';
-import { DramaAudio } from './audio/DramaAudio.02db8052.js';
-import { DramaEngine } from './game/DramaEngine.8736bc80.js';
-import { LobbyStage3D } from './render3d/LobbyStage3D.accb28dc.js';
-import { svgIcon } from './ui/SvgIcons.048a2706.js';
+import { DramaAudio } from './audio/DramaAudio.43d3d3e0.js';
+import { DramaEngine } from './game/DramaEngine.bb40b641.js';
+import { LobbyStage3D } from './render3d/LobbyStage3D.a35c3761.js';
+import { svgIcon } from './ui/SvgIcons.023c6175.js';
 import { createEndingProgressStore } from './ui/EndingProgressStore.cde2c512.js';
-import { createSkitTheaterController } from './ui/SkitTheaterController.8f5f5c0b.js';
-import { createCinemaAndChoiceUi } from './ui/CinemaAndChoiceUi.4ff135a3.js';
-import { createHudController } from './ui/HudController.2defc4af.js';
+import { createSkitTheaterController } from './ui/SkitTheaterController.d3cc9c72.js';
+import { createCinemaAndChoiceUi } from './ui/CinemaAndChoiceUi.c8a06601.js';
+import { createHudController } from './ui/HudController.fa5d766b.js';
+import { createBlueprintAndRankModal } from './ui/BlueprintAndRankModal.15edd339.js';
 import { getShanghaiPackReadiness } from './render3d/models/BlenderShanghaiLandmarks3D.12ba2820.js';
 
 const sdk = new BiliToySDK({ gameId: 'ep05-drama-arena', linkedVideos: [], authorMid: '' });
@@ -42,6 +43,8 @@ const lobbyPortalFlash = document.getElementById('lobbyPortalFlash');
 const lobbyBrandIcon = document.getElementById('lobbyBrandIcon');
 const lobbySoundBtn = document.getElementById('lobbySoundBtn');
 const lobbyRerollBtn = document.getElementById('lobbyRerollBtn');
+const lobbyBlueprintBtn = document.getElementById('lobbyBlueprintBtn');
+const lobbyRankBtn = document.getElementById('lobbyRankBtn');
 const lobbyCodexBtn = document.getElementById('lobbyCodexBtn');
 const lobbyHeroAvatar = document.getElementById('lobbyHeroAvatar');
 const lobbyHeroName = document.getElementById('lobbyHeroName');
@@ -106,6 +109,8 @@ seriesGate.verify({ force: false }).then((r) => {
   renderLobby3DUi();
 });
 
+let blueprintRankModal = null;
+
 engine = new DramaEngine(canvas, {
   audio,
   heroDna,
@@ -118,8 +123,21 @@ engine = new DramaEngine(canvas, {
   onBranchChoice: cinemaUi.showBranchChoice,
   onGoldfingerPick: cinemaUi.showGoldfingerPick,
   onHudUpdate: hudUi.updateHud,
+  onOpenBlueprintModal: (tab = 'blueprint') => blueprintRankModal?.toggle(tab),
   onEpisodeComplete: (res) => showResultScreen(res),
 });
+
+engine.buildingDestruction?.attachSdk(sdk);
+blueprintRankModal = createBlueprintAndRankModal({
+  getEngine: () => engine,
+  sdk,
+  audio,
+  onStateChanged: () => {
+    if (!startOverlay.classList.contains('hidden')) renderLobby3DUi();
+    engine?._emitHud?.();
+  },
+});
+engine.buildingDestruction?.syncLeaderboards();
 
 cinemaUi.bindFinaleSkip(() => {
   engine?.finaleDirector?.skipIfAllowed?.();
@@ -173,10 +191,19 @@ function renderLobby3DUi() {
   const totalGot = progressStore.getTotalUnlockedCount();
   const totalMax = EPISODES.length * 3;
 
+  const incSnap = engine?.buildingDestruction?.getHudState?.();
+  const permits = incSnap?.permits ?? 0;
   lobbySoundBtn.innerHTML = audio.enabled
     ? `${svgIcon('soundOn')} 音效: 开`
     : `${svgIcon('soundOff')} 静音`;
   lobbyRerollBtn.innerHTML = `${svgIcon('reroll')} 换主演`;
+  if (lobbyBlueprintBtn) {
+    lobbyBlueprintBtn.classList.toggle('has-affordable', Boolean(incSnap?.canAffordAnyBlueprint));
+    lobbyBlueprintBtn.innerHTML = `${svgIcon('blueprint')} 拆迁蓝图 (${permits})`;
+  }
+  if (lobbyRankBtn) {
+    lobbyRankBtn.innerHTML = `${svgIcon('leaderboard')} 拆迁五榜`;
+  }
   lobbyCodexBtn.innerHTML = `${svgIcon('trophy')} 杀青图鉴 ${totalGot}/${totalMax}`;
 
   lobbyHeroAvatar.src = heroPortraitUrl;
@@ -295,6 +322,8 @@ function handleRerollHero() {
 
 lobbySoundBtn.addEventListener('click', handleToggleSound);
 lobbyRerollBtn.addEventListener('click', handleRerollHero);
+lobbyBlueprintBtn?.addEventListener('click', () => blueprintRankModal?.open('blueprint'));
+lobbyRankBtn?.addEventListener('click', () => blueprintRankModal?.open('leaderboard'));
 lobbyCodexBtn.addEventListener('click', () => {
   audio.unlock();
   audio.playUiClick();
@@ -375,7 +404,10 @@ function showResultScreen(res) {
 
   if (res.victory) {
     progressStore.recordEnding(res.episode.id, res.ending.id);
-    sdk.submitScore?.(1, res.hype);
+    engine.buildingDestruction?.awardPermits?.(2, '');
+    engine.buildingDestruction?.syncLeaderboards?.(res.hype);
+  } else {
+    engine.buildingDestruction?.syncLeaderboards?.(res.hype);
   }
 
   document.getElementById('resultTypeTag').textContent = res.ending.type;
@@ -383,11 +415,12 @@ function showResultScreen(res) {
   document.getElementById('resultTitle').textContent = res.ending.title;
   document.getElementById('resultDesc').textContent = res.ending.desc;
 
+  const curPermits = engine.buildingDestruction?.state?.permits ?? 0;
   const metricsData = [
     { label: '本集爽度', value: res.hype.toLocaleString() },
     { label: '击倒反派', value: String(res.kills) },
     { label: '完美防反', value: String(res.parries) },
-    { label: '最高连击', value: String(res.maxCombo) },
+    { label: res.victory ? '拆迁批文(+2)' : '最高连击', value: res.victory ? `${curPermits} 枚` : String(res.maxCombo) },
   ];
   document.getElementById('resultMetrics').innerHTML = metricsData
     .map((m) => `<div class="metric-box"><span>${m.label}</span><strong>${m.value}</strong></div>`)
@@ -465,6 +498,8 @@ const {
   roamToStoryBtn,
   incRebuildBtn,
   incUpgradeGrid,
+  incBlueprintBtn,
+  incRankBtn,
   btnAutoAtk,
   btnInteract,
   btnSwitchWeapon,
@@ -489,6 +524,14 @@ incRebuildBtn?.addEventListener('click', (e) => {
   e.preventDefault();
   audio.unlock();
   engine.buildingDestruction?.triggerCityPrestigeRebuild();
+});
+incBlueprintBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  blueprintRankModal?.open('blueprint');
+});
+incRankBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  blueprintRankModal?.open('leaderboard');
 });
 
 freeRoamBar?.querySelectorAll('[data-roam-world]').forEach((btn) => {

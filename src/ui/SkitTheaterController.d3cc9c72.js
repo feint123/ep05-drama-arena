@@ -1,5 +1,5 @@
 import { getSeriesById } from '../data/episodes.d4a69171.js';
-import { svgIcon } from './SvgIcons.048a2706.js';
+import { svgIcon } from './SvgIcons.023c6175.js';
 import { formatKineticText } from './EndingProgressStore.cde2c512.js';
 
 export function createSkitTheaterController({

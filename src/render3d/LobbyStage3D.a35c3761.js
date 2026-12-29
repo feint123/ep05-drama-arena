@@ -45,10 +45,10 @@ import {
 import {
   buildSevenTierScripturePagoda3D,
   buildAuspiciousCloudMesh3D,
-} from './world/BespokeHeroLandmarks3D.8ad24933.js';
+} from './world/BespokeHeroLandmarks3D.803918bd.js';
 import {
   buildMiniatureYunhaiLandmark3D,
-} from './world/ProceduralLandmarkAssembler3D.9dc54c08.js';
+} from './world/ProceduralLandmarkAssembler3D.5cee1be3.js';
 import { buildMount3DGroup, animateMount3DGroup } from '../game/MountSystem.7391f72e.js';
 import {
   buildPixelMountOrBeastGroup,

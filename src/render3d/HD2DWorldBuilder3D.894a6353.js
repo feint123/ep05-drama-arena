@@ -46,7 +46,7 @@ import {
   buildSecondaryPixelAmbience,
 } from './world/WorldLandmarksAndHorizons3D.1287b57e.js';
 import { buildAllModularLandmarksAndInfra3D } from './world/ModularLandmarksAndInfra3D.7b1cdb20.js';
-import { buildBespokeHeroLandmarksAndBorders3D } from './world/BespokeHeroLandmarks3D.8ad24933.js';
+import { buildBespokeHeroLandmarksAndBorders3D } from './world/BespokeHeroLandmarks3D.803918bd.js';
 import { buildShanghaiMultiMaterialSurfaces3D } from './world/ShanghaiRoadAndSurfaceBuilder3D.bbbbd3c6.js';
 import { ShanghaiCoastalOcean3D } from './world/ShanghaiCoastalOcean3D.88a87f04.js';
 import { WorldChunkStreamer3D } from './world/WorldChunkStreamer3D.9976b0f4.js';

@@ -1,4 +1,4 @@
-import { svgIcon } from './SvgIcons.048a2706.js';
+import { svgIcon } from './SvgIcons.023c6175.js';
 
 function resolveBranchRouteStyle(opt, idx) {
   const rd = opt?.routeDelta || {};

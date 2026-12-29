@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
-  <link rel="stylesheet" href="./styles.83254022.css" />
+  <link rel="stylesheet" href="./styles.1fc6fc7d.css" />
 </head>
 <body>
   <div id="app">
@@ -206,6 +206,10 @@
     <!-- 手机轻量单手/双指操作区 + 左下角增量破拆实时升级坞 -->
     <div id="controlsLayer" class="controls-layer hidden">
       <aside id="incrementalDock" class="incremental-dock voxel-panel" aria-label="增量破拆升级台">
+        <div id="incBlitzBar" class="inc-blitz-bar hidden" title="财阀防暴倒计时：破拆楼层与大楼可无限续秒并叠高狂拆金砖倍率，归零无惩罚自动结算颁发拆迁批文">
+          <div id="incBlitzFill" class="inc-blitz-fill"></div>
+          <span id="incBlitzText" class="inc-blitz-text">防暴狂拆 60.0s · 1.0x</span>
+        </div>
         <div class="inc-dock-head">
           <div class="inc-gold-box" title="拆迁黑卡金砖（破拆建筑与击败反派掉落）">
             <span id="incGoldIcon" class="inc-gold-ico"></span>
@@ -213,7 +217,7 @@
             <span id="incRateChip" class="inc-rate-chip">+0/s</span>
           </div>
           <span id="incTierBadge" class="inc-tier-badge">T1 街铺级</span>
-          <button id="incRebuildBtn" class="inc-rebuild-btn voxel-btn hidden" type="button" title="一键翻新全城废墟（推平>=5栋可永久提升+50%财阀估值，快捷键 G）"></button>
+          <button id="incRebuildBtn" class="inc-rebuild-btn voxel-btn hidden" type="button" title="一键翻新全城废墟（推平>=5栋可永久提升+50%财阀估值并获龙王拆迁批文，快捷键 G）"></button>
         </div>
         <div id="incUpgradeGrid" class="inc-upgrade-grid">
           <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="power" title="提升破拆硬度等级 T1-T6、拆楼伤害与推土机冲撞 (快捷键 1)"></button>
@@ -221,9 +225,13 @@
           <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="drones" title="部署3D黑金自动破拆无人机巡航激光拆楼 (快捷键 3)"></button>
           <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="valuation" title="指数提升全城房产与反派爆出的金砖估值倍率 (快捷键 4)"></button>
         </div>
+        <div class="inc-meta-row">
+          <button id="incBlueprintBtn" class="inc-meta-btn bp voxel-btn" type="button" title="打开【龙王拆迁批文·六大蓝图黑科技】永久元成长树 (快捷键 B)"></button>
+          <button id="incRankBtn" class="inc-meta-btn rank voxel-btn" type="button" title="打开 B站 Toy 官方云海拆迁五榜"></button>
+        </div>
       </aside>
 
-      <span class="fullscreen-drag-hint">拖动走位怼墙自动拆楼 / WASD · 1-4升级 · G镀金重建</span>
+      <span class="fullscreen-drag-hint">拖动走位怼墙自动拆楼 / WASD · 1-4升级 · G镀金转生 · B拆迁蓝图</span>
 
       <div class="action-pad">
         <div class="tactical-util-row">
@@ -300,6 +308,8 @@
         <div class="lobby-util-group">
           <button id="lobbySoundBtn" class="voxel-action-chip" type="button"></button>
           <button id="lobbyRerollBtn" class="voxel-action-chip pink" type="button"></button>
+          <button id="lobbyBlueprintBtn" class="voxel-action-chip cyan" type="button"></button>
+          <button id="lobbyRankBtn" class="voxel-action-chip emerald" type="button"></button>
           <button id="lobbyCodexBtn" class="voxel-action-chip gold" type="button"></button>
         </div>
       </header>
@@ -412,9 +422,35 @@
         <div id="codexBody" class="codex-body"></div>
       </div>
     </div>
+
+    <!-- 第四步：龙王拆迁批文蓝图科技树 & B站 Toy 云海拆迁五榜双页签弹窗 -->
+    <div id="blueprintRankOverlay" class="overlay-backdrop hidden">
+      <div class="arcade-card bp-rank-card voxel-panel">
+        <div class="bp-modal-head">
+          <div class="bp-modal-tabs">
+            <button id="tabBlueprintBtn" class="bp-tab-btn voxel-btn is-active" type="button"></button>
+            <button id="tabRankBtn" class="bp-tab-btn voxel-btn" type="button"></button>
+          </div>
+          <button id="closeBpRankBtn" class="close-btn voxel-btn" type="button" aria-label="关闭"></button>
+        </div>
+
+        <section id="bpTechPanel" class="bp-tech-panel">
+          <div id="bpSummaryBar" class="bp-summary-bar"></div>
+          <div id="bpCardsGrid" class="bp-cards-grid"></div>
+          <div id="bpFooterBar" class="bp-footer-bar"></div>
+        </section>
+
+        <section id="rankBoardPanel" class="rank-board-panel hidden">
+          <div id="rankBoardTabs" class="rank-board-tabs"></div>
+          <div id="rankPeriodTabs" class="rank-period-tabs"></div>
+          <div id="rankMyBanner" class="rank-my-banner"></div>
+          <div id="rankListBody" class="rank-list-body"></div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.a7fc077a.js"></script>
+  <script type="module" src="./src/main.980d2d8a.js"></script>
 </body>
 </html>

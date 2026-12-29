@@ -21,7 +21,7 @@ import {
   drawCanvasBreakBadge,
   drawCanvasMountBadge,
   drawCanvasGoldBarIcon,
-} from '../ui/SvgIcons.048a2706.js';
+} from '../ui/SvgIcons.023c6175.js';
 
 export function renderDramaFrame(engine, rawDt = 0.016) {
   const ctx = engine.ctx;
@@ -156,17 +156,19 @@ export function renderDramaFrame(engine, rawDt = 0.016) {
         ctx.fillStyle = bo.canCrush ? bo.tierColor : '#64748B';
         ctx.fillRect(sx - barW * 0.5, sy - 7, Math.round(barW * pct), 5);
 
-        // Jenga Slice Pips for Procedural Mega-Landmarks (GoldVault floors highlighted in bright gold!)
+        // Jenga Slice Pips for Procedural Mega-Landmarks (GoldVault in bright gold, ShieldCore in neon cyan!)
         if (bo.slicePips?.length) {
           const n = bo.slicePips.length;
-          const pipW = Math.max(7, Math.floor((barW - (n - 1) * 2) / n));
+          const pipW = Math.max(6, Math.floor((barW - (n - 1) * 2) / n));
           const totalPipW = n * pipW + (n - 1) * 2;
           let px0 = Math.round(sx - totalPipW * 0.5);
           for (let k = 0; k < n; k++) {
             const sp = bo.slicePips[k];
-            ctx.fillStyle = '#090D16';
+            ctx.fillStyle = sp.intact && sp.isShield ? '#083344' : '#090D16';
             ctx.fillRect(px0 - 1, sy + 1, pipW + 2, 5);
-            ctx.fillStyle = !sp.intact ? '#1E293B' : (sp.isVault ? '#FACC15' : '#38BDF8');
+            ctx.fillStyle = !sp.intact
+              ? '#1E293B'
+              : (sp.isVault ? '#FACC15' : sp.isShield ? '#22D3EE' : '#38BDF8');
             ctx.fillRect(px0, sy + 2, pipW, 3);
             px0 += pipW + 2;
           }

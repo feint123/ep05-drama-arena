@@ -1,32 +1,33 @@
 /**
- * BuildingDestructionSystem — 【云海市 · 黄金湾】增量经济 + T1–T6 建筑硬度克制 + Jenga 摩天巨塔逐层坍塌核心系统
+ * BuildingDestructionSystem — 【云海市 · 黄金湾】增量经济 + T1–T6 硬度克制 + Jenga 逐层坍塌 + 第四步蓝图转生科技树与防暴续秒系统
  *
- * 核心爽感循环（Incremental + Destructible 3D City）：
- * 1. T1–T6 六级建筑结构硬度体系：
- *    - `T1 砖木街铺`（2F 里弄/商铺）-> `T2 商业洋楼`（3F ArtDeco 商厦）-> `T3 钢筋银行`（4F 黄金堤金融楼/重工分部）
- *    - `T4 黄金地标`（万国金库大饭店 / 哥特金钟楼 / 双角传媒塔）
- *    - `T5 天穹摩天`（天穹全息星盘总塔 / 双子连廊钻石金库大厦 / 万法七层藏经塔）
- *    - `T6 财阀要塞`（苏氏天穹重工电磁炮主塔）
- *    - 当玩家破拆等级 `demolitionTier >= 建筑等级` 时造成全额+碾压倍增伤害，碎砖横飞；越级强拆则触发金属弹刀火花与硬度提示！
- * 2. Jenga 摩天巨塔逐层抽积木物理坍塌：
- *    - 6 座程序化地标每层切片（`SLICE_HEIGHT_M = 2.60m`）独立承重计血：半血以下自动倾斜并挂载 `Mod_Rubble_TiltedCrackSlice` 发光裂纹构件；
- *    - 任意夹层被打爆瞬间隐藏，上方所有塔身与塔冠受真实重力下坠（`dropVy`）重重砸落在下层并发出巨响震屏，其中 `GoldVault` 金库夹层爆出 **3.5 倍 3D 金砖喷泉**！
- *    - 全塔清空后切换为 `Mod_Rubble_PancakeSlabs` + `Mod_Rubble_CraterGoldPlinth` 废墟弹坑，动态禁用建筑碰撞体，允许主角/坐骑直接碾过废墟，并砸扁周围反派！
- * 3. 四槽位实时增量升级 + 3D 自动破拆无人机 + 城市镀金重建（Prestige Reset）：
- *    - `[1] 破拆重锤`（提升 T1->T6 破拆等级、结构伤害倍率、冲刺/坐骑推土机撞楼 & 战斗攻击加成）
- *    - `[2] 黑卡磁暴`（全屏金砖真空磁吸半径 175px->735px + 拆楼冲击波溅射范围）
- *    - `[3] 破拆无人机`（召唤 1..6 架 3D 黑金无人机全自动巡航激光拆楼/打怪，提供滚雪球每秒金砖收益）
- *    - `[4] 财阀溢价`（金砖估值倍率指数飙升）+ `[G] 镀金重建城市`（一键重建全城废墟并永久叠加 +50% 房产估值！）
+ * 完整四步上瘾闭环：
+ * 1. T1–T6 建筑硬度克制 + 摩天地标 Jenga 逐层重力下坠坍塌 + 动态释放废墟碰撞体；
+ * 2. 四槽位免暂停实时增量升级（`[1] 破拆重锤`、`[2] 黑卡磁暴`、`[3] 破拆无人机`、`[4] 财阀溢价`）+ `[G] 镀金重建转生`；
+ * 3. 第四步【财阀防暴倒计时 + 拆楼续秒】街机狂飙循环（Crazy Taxi 式拆毁夹层 `+3.5s` / 街铺 `+5s` / 地标 `+15s` / 钟塔 `+25s`，
+ *    连拆飙升 `1.0x -> 4.5x` 狂拆热度倍率，归零无惩罚自动结算颁发【龙王拆迁批文】并冲榜！）；
+ * 4. 第四步【龙王拆迁批文 · 六大蓝图黑科技】永久元成长树 + B站 Toy 官方拆迁五榜实时上报：
+ *    - `domino_collapse`（多米诺侧倾压楼连锁崩塌）
+ *    - `wrecking_ball`（电驴/疾跑 3D 锁链流星破拆大铁球）
+ *    - `gas_cross_chain`（地下管网燃气十字四向大殉爆）
+ *    - `excavator_corps`（1~4 台 3D 履带式蓝翔黄金液压挖掘机军团）
+ *    - `orbital_dragon_cannon`（28m 擎天 3D 天基龙王轨道激光柱无视硬度蒸发楼层）
+ *    - `chaebol_overbuild`（财阀违建加盖至 12 层擎天金库塔 + 废墟弹坑氮气加速 + 防暴开局加时）
  */
 
 import * as THREE from '../../vendor/three.module.76dea815.js';
 import { clamp, dist } from './PhysicsCollision.15d82c79.js';
-import { getActiveProceduralLandmarks } from '../render3d/world/ProceduralLandmarkAssembler3D.9dc54c08.js';
+import {
+  getActiveProceduralLandmarks,
+  reconstructYunhaiProceduralLandmarksForPrestige,
+} from '../render3d/world/ProceduralLandmarkAssembler3D.5cee1be3.js';
 import {
   mountShanghaiGlbAsset,
   getShanghaiHydrationGeneration,
 } from '../render3d/models/BlenderShanghaiLandmarks3D.12ba2820.js';
-import { VoxelRubbleLoot3D } from '../render3d/world/VoxelRubbleLoot3D.80d9598b.js';
+import { VoxelRubbleLoot3D } from '../render3d/world/VoxelRubbleLoot3D.b68fab94.js';
+import { triggerPixelExplosion } from './ExplosionAndRangedSystem.c002c2b1.js';
+import { getElevationPxAt } from '../render3d/MountainPeaks3D.3b4d48d1.js';
 
 const PX_PER_UNIT = 32;
 const STORAGE_KEY = 'ep05_incremental_yunhai_v1';
@@ -79,6 +80,77 @@ export const UPGRADE_DEFS = [
   },
 ];
 
+export const BLUEPRINT_DEFS = [
+  {
+    id: 'domino_collapse',
+    icon: 'domino',
+    name: '多米诺侧倾压楼',
+    maxLevel: 3,
+    costs: [1, 2, 4],
+    accent: '#F59E0B',
+    descAt: (lv) => `大楼倒塌时向邻近建筑侧倾轰砸，传递 ${lv === 0 ? 50 : Math.min(95, 50 + (lv - 1) * 22)}% 连锁结构崩塌伤害`,
+    effectLabel: (lv) => (lv === 0 ? '未激活' : `侧倾传导 ${50 + (lv - 1) * 22}%`),
+  },
+  {
+    id: 'wrecking_ball',
+    icon: 'wreckingBall',
+    name: '电驴流星破拆球',
+    maxLevel: 3,
+    costs: [1, 2, 3],
+    accent: '#38BDF8',
+    descAt: (lv) => `骑乘坐骑或疾跑时环绕 ${lv >= 1 ? 2 : 1} 颗 3D 锁链尖刺破拆铁球，擦碰自动碎墙撞飞反派`,
+    effectLabel: (lv) => (lv === 0 ? '未激活' : `${lv >= 2 ? '双星巨球' : '单星铁球'} Lv.${lv}`),
+  },
+  {
+    id: 'gas_cross_chain',
+    icon: 'flameCross',
+    name: '燃气十字大殉爆',
+    maxLevel: 3,
+    costs: [1, 2, 4],
+    accent: '#F43F5E',
+    descAt: (lv) => `夷平建筑或轰碎金库层时引爆地下管网，向十字四向喷发 ${210 + lv * 45}px 高爆火柱`,
+    effectLabel: (lv) => (lv === 0 ? '未激活' : `十字火柱 ${210 + (lv - 1) * 45}px`),
+  },
+  {
+    id: 'excavator_corps',
+    icon: 'excavator',
+    name: '蓝翔黄金挖掘机',
+    maxLevel: 4,
+    costs: [1, 2, 3, 5],
+    accent: '#34D399',
+    descAt: (lv) => `额外部署 ${Math.min(4, lv + 1)} 台 3D 履带式黄金液压挖掘机，地面推进重锤砸楼`,
+    effectLabel: (lv) => (lv === 0 ? '未部署' : `${lv}台 3D 黄金挖掘机`),
+  },
+  {
+    id: 'orbital_dragon_cannon',
+    icon: 'orbitalLaser',
+    name: '天基龙王轨道炮',
+    maxLevel: 3,
+    costs: [2, 3, 5],
+    accent: '#FACC15',
+    descAt: (lv) => `每 ${(7.2 - lv * 1.3).toFixed(1)}s 自动锁定摩天巨塔或 Boss 降下 28m 天基激光柱（无视硬度真伤!）`,
+    effectLabel: (lv) => (lv === 0 ? '未激活' : `冷却 ${(7.2 - (lv - 1) * 1.3).toFixed(1)}s`),
+  },
+  {
+    id: 'chaebol_overbuild',
+    icon: 'city',
+    name: '违建金库加盖令',
+    maxLevel: 4,
+    costs: [1, 2, 3, 4],
+    accent: '#C084FC',
+    descAt: (lv) => `迫使财阀加盖 +${lv + 1} 层摩天金库层、防暴开局 +${(lv + 1) * 10}s，且碾过废墟弹坑获 +32% 氮气加速`,
+    effectLabel: (lv) => (lv === 0 ? '未签发' : `+${lv}层金库 · 氮气加速`),
+  },
+];
+
+export const TOY_DEMOLITION_BOARDS = [
+  { board: 1, title: '短剧爽度总榜', unit: '爽度', desc: '单局/漫游最高反杀爽度纪录' },
+  { board: 2, title: '拆迁首富资产榜', unit: '金砖', desc: '历史累计收割拆迁黑卡金砖总产值' },
+  { board: 3, title: '推平大楼栋数榜', unit: '栋', desc: '历史累计夷平街铺与摩天巨塔总数' },
+  { board: 4, title: '防暴狂拆单轮榜', unit: '金砖', desc: '单轮防暴倒计时内最高狂拆金砖产值' },
+  { board: 5, title: '镀金转生周目榜', unit: '声望', desc: '镀金转生周目 × 龙王蓝图总阶数' },
+];
+
 function pointToAabbDist(px, py, minX, maxX, minY, maxY) {
   const cx = clamp(px, minX, maxX);
   const cy = clamp(py, minY, maxY);
@@ -88,6 +160,7 @@ function pointToAabbDist(px, py, minX, maxX, minY, maxY) {
 export class BuildingDestructionSystem {
   constructor(engine) {
     this.engine = engine;
+    this.sdk = null;
     this.targets = [];
     this.targetByBuildingId = new Map();
     this.targetByLandmarkId = new Map();
@@ -103,18 +176,39 @@ export class BuildingDestructionSystem {
     this._pickupStreakTimer = 0;
     this._deflectToastCd = 0;
     this._ramCooldownByTarget = new Map();
+    this._wreckHitCooldown = new Map();
 
     // Rolling 3-second Gold Bullion / sec income meter
     this._incomeBuckets = [];
     this.incomePerSec = 0;
 
-    // Live autonomous 3D Demolition Drones state
-    this.drones = [];
+    // Riot Countdown & Time-Extension Frenzy ("防暴倒计时 + 拆楼续秒")
+    this.blitz = {
+      active: false,
+      timer: 0,
+      maxTimer: 60,
+      roundGold: 0,
+      roundCollapsed: 0,
+      heatMult: 1.0,
+      cooldown: 0,
+    };
 
-    // 3D InstancedMesh Rubble + Gold Bullion + Drone renderer (attached lazily once hd2d.vfxGroup exists)
+    // Crater Nitro Speed Boost timer when crossing flattened ruins
+    this.craterNitroTimer = 0;
+
+    // Live 3D Armada states
+    this.drones = [];
+    this.excavators = [];
+    this.wreckingBalls = [];
+    this.orbitalStrike = { timer: 0, maxTimer: 0.65, cooldown: 3.5, x: 0, y: 0, elevM: 0, scale: 1.0 };
+
     this.vfx3D = this.engine?.hd2d?.vfxGroup
       ? new VoxelRubbleLoot3D(this.engine.hd2d.vfxGroup)
       : null;
+  }
+
+  attachSdk(sdk) {
+    this.sdk = sdk || null;
   }
 
   _defaultState() {
@@ -123,11 +217,23 @@ export class BuildingDestructionSystem {
       lifetimeGold: 0,
       totalDemolished: 0,
       cityPrestigeLevel: 0,
+      permits: 2, // 2 starter Dragon-King Demolition Permits so players can unlock their first Blueprint right away!
+      totalPermitsEarned: 2,
+      bestBlitzGold: 0,
+      bestHype: 0,
       upgrades: {
         power: 1,
         magnet: 1,
         drones: 0,
         valuation: 1,
+      },
+      blueprints: {
+        domino_collapse: 0,
+        wrecking_ball: 0,
+        gas_cross_chain: 0,
+        excavator_corps: 0,
+        orbital_dragon_cannon: 0,
+        chaebol_overbuild: 0,
       },
     };
   }
@@ -144,11 +250,23 @@ export class BuildingDestructionSystem {
         lifetimeGold: Math.max(0, Math.floor(Number(parsed.lifetimeGold) || 0)),
         totalDemolished: Math.max(0, Math.floor(Number(parsed.totalDemolished) || 0)),
         cityPrestigeLevel: Math.max(0, Math.floor(Number(parsed.cityPrestigeLevel) || 0)),
+        permits: parsed.permits !== undefined ? Math.max(0, Math.floor(Number(parsed.permits) || 0)) : 2,
+        totalPermitsEarned: parsed.totalPermitsEarned !== undefined ? Math.max(2, Math.floor(Number(parsed.totalPermitsEarned) || 2)) : 2,
+        bestBlitzGold: Math.max(0, Math.floor(Number(parsed.bestBlitzGold) || 0)),
+        bestHype: Math.max(0, Math.floor(Number(parsed.bestHype) || 0)),
         upgrades: {
           power: clamp(Math.floor(Number(parsed.upgrades?.power) || 1), 1, 12),
           magnet: clamp(Math.floor(Number(parsed.upgrades?.magnet) || 1), 1, 10),
           drones: clamp(Math.floor(Number(parsed.upgrades?.drones) || 0), 0, 10),
           valuation: clamp(Math.floor(Number(parsed.upgrades?.valuation) || 1), 1, 12),
+        },
+        blueprints: {
+          domino_collapse: clamp(Math.floor(Number(parsed.blueprints?.domino_collapse) || 0), 0, 3),
+          wrecking_ball: clamp(Math.floor(Number(parsed.blueprints?.wrecking_ball) || 0), 0, 3),
+          gas_cross_chain: clamp(Math.floor(Number(parsed.blueprints?.gas_cross_chain) || 0), 0, 3),
+          excavator_corps: clamp(Math.floor(Number(parsed.blueprints?.excavator_corps) || 0), 0, 4),
+          orbital_dragon_cannon: clamp(Math.floor(Number(parsed.blueprints?.orbital_dragon_cannon) || 0), 0, 3),
+          chaebol_overbuild: clamp(Math.floor(Number(parsed.blueprints?.chaebol_overbuild) || 0), 0, 4),
         },
       };
     } catch {
@@ -161,11 +279,11 @@ export class BuildingDestructionSystem {
       if (typeof localStorage === 'undefined') return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
     } catch {
-      // Ignore quota / sandbox storage errors
+      // Ignore sandbox quota errors
     }
   }
 
-  // ==================== DERIVED INCREMENTAL STATS ====================
+  // ==================== DERIVED INCREMENTAL & BLUEPRINT STATS ====================
 
   get demolitionTier() {
     const lv = this.state.upgrades.power || 1;
@@ -184,7 +302,8 @@ export class BuildingDestructionSystem {
 
   get combatAtkBonusMult() {
     const lv = this.state.upgrades.power || 1;
-    return 1 + (lv - 1) * 0.08;
+    const bpTotal = this.totalBlueprintLevels;
+    return (1 + (lv - 1) * 0.08) * (1 + bpTotal * 0.04);
   }
 
   get ramUnlocked() {
@@ -210,10 +329,44 @@ export class BuildingDestructionSystem {
     return lv <= 6 ? 1.0 : Math.pow(1.38, lv - 6);
   }
 
+  get excavatorCount() {
+    return clamp(this.state.blueprints?.excavator_corps || 0, 0, 4);
+  }
+
+  get wreckingBallLevel() {
+    return clamp(this.state.blueprints?.wrecking_ball || 0, 0, 3);
+  }
+
+  get dominoLevel() {
+    return clamp(this.state.blueprints?.domino_collapse || 0, 0, 3);
+  }
+
+  get gasCrossLevel() {
+    return clamp(this.state.blueprints?.gas_cross_chain || 0, 0, 3);
+  }
+
+  get orbitalLaserLevel() {
+    return clamp(this.state.blueprints?.orbital_dragon_cannon || 0, 0, 3);
+  }
+
+  get overbuildLevel() {
+    return clamp(this.state.blueprints?.chaebol_overbuild || 0, 0, 4);
+  }
+
+  get totalBlueprintLevels() {
+    const bp = this.state.blueprints || {};
+    return Object.values(bp).reduce((a, b) => a + (Number(b) || 0), 0);
+  }
+
   get goldValueMult() {
     const lv = this.state.upgrades.valuation || 1;
     const prestigeMult = 1 + (this.state.cityPrestigeLevel || 0) * 0.50;
-    return Math.pow(1.42, lv - 1) * prestigeMult;
+    const blitzMult = this.blitz.active ? this.blitz.heatMult : 1.0;
+    return Math.pow(1.42, lv - 1) * prestigeMult * blitzMult;
+  }
+
+  getMoveSpeedMultiplier() {
+    return this.craterNitroTimer > 0 ? 1.32 : 1.0;
   }
 
   _ensureVfx3D() {
@@ -236,12 +389,17 @@ export class BuildingDestructionSystem {
     this.recentFocusedTarget = null;
     this.recentFocusTimer = 0;
     this._ramCooldownByTarget.clear();
+    this._wreckHitCooldown.clear();
+    this.blitz.active = false;
+    this.blitz.timer = 0;
+    this.blitz.heatMult = 1.0;
+    this.craterNitroTimer = 0;
     this.vfx3D?.clear();
   }
 
-  // ==================== WORLD INDEXING (58+ MODULAR BUILDINGS + 6 PROCEDURAL MEGA-LANDMARKS) ====================
+  // ==================== WORLD INDEXING ====================
 
-  syncWithWorld() {
+  syncWithWorld({ force = false } = {}) {
     const engine = this.engine;
     if (!engine) return;
     const bm = engine.hd2d?.builder?.buildingManager;
@@ -250,6 +408,7 @@ export class BuildingDestructionSystem {
     const seq = engine._worldBuildSeq || 0;
 
     if (
+      !force &&
       seq === this._boundBuildSeq &&
       bList === this._boundWorldRef &&
       lList === this._boundLandmarkRef &&
@@ -268,7 +427,6 @@ export class BuildingDestructionSystem {
     this.recentFocusedTarget = null;
 
     const obstacles = engine.obstacles || [];
-    // Re-enable all obstacles cleanly on fresh world bind
     for (let i = 0; i < obstacles.length; i++) {
       obstacles[i].disabled = false;
     }
@@ -320,6 +478,8 @@ export class BuildingDestructionSystem {
         isCollapsed: false,
         damagedVisual: false,
         collapseAnim: 0,
+        collapseTiltX: 0,
+        collapseTiltZ: 0,
         rebuildTimer: 0,
         hitFlashTimer: 0,
         entry,
@@ -394,7 +554,7 @@ export class BuildingDestructionSystem {
         maxX: rec.worldX + hw,
         minY: rec.worldY - hh,
         maxY: rec.worldY + hh,
-        heightPx: Math.min(360, Math.round((rec.totalHeightM || 18) * PX_PER_UNIT * 0.58)),
+        heightPx: Math.min(380, Math.round((rec.totalHeightM || 18) * PX_PER_UNIT * 0.58)),
         maxHp: totalMaxHp,
         hp: totalMaxHp,
         baseGold: baseGoldPerSlice,
@@ -417,7 +577,7 @@ export class BuildingDestructionSystem {
     });
   }
 
-  // ==================== UPGRADE PURCHASES & CITY PRESTIGE REBUILD ====================
+  // ==================== IN-RUN 4-SLOT UPGRADES, BLUEPRINT TECH TREE & PRESTIGE REBUILD ====================
 
   getUpgradeSnapshots() {
     const gold = this.state.goldBullion;
@@ -431,7 +591,10 @@ export class BuildingDestructionSystem {
       } else if (def.id === 'magnet') {
         statText = `吸距 ${(this.magnetRadiusPx / PX_PER_UNIT).toFixed(1)}m`;
       } else if (def.id === 'drones') {
-        statText = lv === 0 ? '未部署' : `${this.droneCount}架 · ${this.droneOverclockMult.toFixed(1)}x`;
+        const exCnt = this.excavatorCount;
+        statText = lv === 0 && exCnt === 0
+          ? '未部署'
+          : `${this.droneCount}机${exCnt > 0 ? `+${exCnt}挖` : ''}`;
       } else if (def.id === 'valuation') {
         statText = `估值 ${this.goldValueMult.toFixed(1)}x`;
       }
@@ -447,6 +610,28 @@ export class BuildingDestructionSystem {
         canAfford: !isMax && gold >= cost,
         statText,
         accent: def.accent,
+      };
+    });
+  }
+
+  getBlueprintSnapshots() {
+    const permits = this.state.permits || 0;
+    return BLUEPRINT_DEFS.map((def) => {
+      const lv = this.state.blueprints?.[def.id] ?? 0;
+      const isMax = lv >= def.maxLevel;
+      const cost = isMax ? 0 : (def.costs[lv] ?? def.costs[def.costs.length - 1]);
+      return {
+        id: def.id,
+        icon: def.icon,
+        name: def.name,
+        level: lv,
+        maxLevel: def.maxLevel,
+        isMax,
+        cost,
+        canAfford: !isMax && permits >= cost,
+        accent: def.accent,
+        desc: def.descAt(lv),
+        effectText: def.effectLabel(lv),
       };
     });
   }
@@ -486,27 +671,74 @@ export class BuildingDestructionSystem {
         toast = nextLv <= 6 ? `部署第 ${nextLv} 架 3D 破拆无人机!` : `无人机超频 Lv.${nextLv}!`;
       }
       engine.floatTexts?.push({
-        x: p.x,
-        y: p.y - 46,
-        text: toast,
-        color: def.accent,
-        scale: 1.28,
-        life: 1.05,
-        maxLife: 1.05,
+        x: p.x, y: p.y - 46, text: toast, color: def.accent, scale: 1.28, life: 1.05, maxLife: 1.05,
       });
       engine.effects?.push({
-        kind: 'shockwave',
-        x: p.x,
-        y: p.y,
-        zPx: p.elevationPx || 0,
-        radius: 118,
-        color: def.accent,
-        life: 0.30,
-        maxLife: 0.30,
+        kind: 'shockwave', x: p.x, y: p.y, zPx: p.elevationPx || 0, radius: 118, color: def.accent, life: 0.30, maxLife: 0.30,
       });
     }
     engine?._emitHud?.();
     return true;
+  }
+
+  buyBlueprint(blueprintId) {
+    const def = BLUEPRINT_DEFS.find((d) => d.id === blueprintId);
+    if (!def) return false;
+    const curLv = this.state.blueprints?.[blueprintId] ?? 0;
+    if (curLv >= def.maxLevel) return false;
+    const cost = def.costs[curLv] ?? 2;
+    if ((this.state.permits || 0) < cost) {
+      this.engine?.audio?.playRuleViolation?.();
+      return false;
+    }
+
+    this.state.permits -= cost;
+    const nextLv = curLv + 1;
+    this.state.blueprints[blueprintId] = nextLv;
+    this._saveState();
+
+    const engine = this.engine;
+    engine?.audio?.playBlueprintStamp?.();
+    this._applyPlayerCombatSynergy();
+
+    // If Chaebol Overbuild was upgraded while in Yunhai Golden Bay, reconstruct taller skyscrapers right away if none are mid-collapse!
+    if (blueprintId === 'chaebol_overbuild' && engine?._sceneBaseId?.() === 'ep01_dragon_king') {
+      reconstructYunhaiProceduralLandmarksForPrestige({
+        prestigeLevel: this.state.cityPrestigeLevel,
+        extraOverbuild: this.overbuildLevel,
+      });
+      this.syncWithWorld({ force: true });
+    }
+
+    if (blueprintId === 'orbital_dragon_cannon') {
+      this.orbitalStrike.cooldown = 0.6; // Fire immediate demonstration orbital strike!
+    }
+
+    this.syncLeaderboards();
+    engine?._emitHud?.();
+    return true;
+  }
+
+  awardPermits(count, reason = '') {
+    const n = Math.max(0, Math.floor(count || 0));
+    if (n <= 0) return;
+    this.state.permits = (this.state.permits || 0) + n;
+    this.state.totalPermitsEarned = (this.state.totalPermitsEarned || 0) + n;
+    this._saveState();
+
+    const engine = this.engine;
+    if (engine?.player && reason) {
+      engine.floatTexts?.push({
+        x: engine.player.x,
+        y: engine.player.y - 62,
+        text: `${reason} +${n} 龙王拆迁批文!`,
+        color: '#FDE047',
+        scale: 1.32,
+        life: 1.35,
+        maxLife: 1.35,
+      });
+    }
+    this.syncLeaderboards();
   }
 
   _applyPlayerCombatSynergy() {
@@ -519,52 +751,81 @@ export class BuildingDestructionSystem {
   }
 
   /**
-   * One-click City Gilded Prestige Rebuild ("城市镀金重建"):
-   * Restores all demolished/damaged buildings & landmarks immediately; if >= 5 buildings were demolished this cycle,
-   * permanently compounds City Prestige Valuation by +50%!
+   * One-click City Gilded Prestige Rebuild ("城市镀金转生 · 财阀违建拔高"):
+   * Restores all demolished buildings; if >= 5 buildings were demolished, increments `cityPrestigeLevel` (+50% permanent valuation),
+   * awards Dragon-King Demolition Permits, and physically overbuilds Yunhai's 6 Mega-Landmarks to taller floor counts!
    */
   triggerCityPrestigeRebuild() {
     this.syncWithWorld();
     const damagedOrCollapsed = this.targets.filter((t) => t.isCollapsed || t.hp < t.maxHp);
     if (damagedOrCollapsed.length === 0) return false;
 
-    const earnedPrestige = this.sessionCollapsedCount >= 5;
+    const collapsedBefore = this.sessionCollapsedCount;
+    const earnedPrestige = collapsedBefore >= 5;
+    let permitGain = 0;
+
     if (earnedPrestige) {
       this.state.cityPrestigeLevel = (this.state.cityPrestigeLevel || 0) + 1;
+      permitGain = 2 + Math.min(6, Math.floor(collapsedBefore / 4));
+      this.state.permits = (this.state.permits || 0) + permitGain;
+      this.state.totalPermitsEarned = (this.state.totalPermitsEarned || 0) + permitGain;
       this._saveState();
     }
     this.sessionCollapsedCount = 0;
 
+    // Restore regular buildings first
     for (const t of damagedOrCollapsed) {
-      this._restoreTarget(t);
+      if (t.kind === 'building') this._restoreTarget(t);
     }
 
+    // Reassemble 6 Procedural Yunhai Mega-Landmarks with new Prestige Seed & Taller Floor Stack!
     const engine = this.engine;
+    if (engine?._sceneBaseId?.() === 'ep01_dragon_king') {
+      reconstructYunhaiProceduralLandmarksForPrestige({
+        prestigeLevel: this.state.cityPrestigeLevel,
+        extraOverbuild: this.overbuildLevel,
+      });
+      this.syncWithWorld({ force: true });
+    } else {
+      for (const t of damagedOrCollapsed) {
+        if (t.kind === 'mega_landmark') this._restoreTarget(t);
+      }
+    }
+
+    // Reset Riot Blitz so the new prestige skyline starts a fresh high-payout blitz on next hit!
+    this.blitz.active = false;
+    this.blitz.timer = 0;
+    this.blitz.heatMult = 1.0;
+
     if (engine?.player) {
-      // Safely push player clear of newly restored walls
       engine._resolveObstacleCollisions?.(engine.player);
       engine.audio?.playUltimate?.();
-      engine.shake?.add?.(0.55);
+      engine.shake?.add?.(0.62);
       engine.screenFx?.trigger?.('fever');
       const multTxt = (1 + this.state.cityPrestigeLevel * 0.5).toFixed(1);
+      const maxSlices = Math.max(5, ...this.targets.filter((x) => x.kind === 'mega_landmark').map((x) => x.floors));
       const bannerTitle = earnedPrestige
-        ? `城市镀金重建 · 财阀估值永续提升至 ${multTxt}x!`
-        : '全城建筑已翻新重建 · 继续破拆收割金砖!';
+        ? `镀金转生第 ${this.state.cityPrestigeLevel} 周目 · 估值 ${multTxt}x · 获 +${permitGain} 拆迁批文!`
+        : '全城建筑翻新重建 · 继续破拆收割金砖!';
       engine.callbacks?.onActBanner?.(
         bannerTitle,
-        `已恢复 ${damagedOrCollapsed.length} 栋建筑与摩天地标 · 当前破拆等级 T${this.demolitionTier}`
+        earnedPrestige
+          ? `财阀连夜违建拔高摩天巨塔至 ${maxSlices} 层! 按 [B] 打开蓝图科技树解锁天基轨道炮与多米诺塌楼`
+          : `已恢复 ${damagedOrCollapsed.length} 栋建筑与地标 · 当前破拆等级 T${this.demolitionTier}`
       );
       engine.effects?.push({
         kind: 'shockwave',
         x: engine.player.x,
         y: engine.player.y,
         zPx: engine.player.elevationPx || 0,
-        radius: 360,
+        radius: 380,
         color: '#FACC15',
-        life: 0.48,
-        maxLife: 0.48,
+        life: 0.52,
+        maxLife: 0.52,
       });
     }
+
+    this.syncLeaderboards();
     engine?._emitHud?.();
     return true;
   }
@@ -573,6 +834,8 @@ export class BuildingDestructionSystem {
     target.isCollapsed = false;
     target.damagedVisual = false;
     target.collapseAnim = 0;
+    target.collapseTiltX = 0;
+    target.collapseTiltZ = 0;
     target.rebuildTimer = 0;
     target.hp = target.maxHp;
 
@@ -626,9 +889,7 @@ export class BuildingDestructionSystem {
           s.holder.position.y = s.baseYM;
           s.holder.rotation.set(0, 0, 0);
         }
-        if (s.crackNode) {
-          s.crackNode.visible = false;
-        }
+        if (s.crackNode) s.crackNode.visible = false;
       }
       target.crownCurrentYM = rec.crownBaseYM;
       target.crownTargetYM = rec.crownBaseYM;
@@ -642,8 +903,104 @@ export class BuildingDestructionSystem {
         rec.skywalkHolder.position.y = 0;
         rec.skywalkHolder.rotation.set(0, 0, 0);
       }
-      if (target.rubbleGroup) {
-        target.rubbleGroup.visible = false;
+      if (target.rubbleGroup) target.rubbleGroup.visible = false;
+    }
+  }
+
+  // ==================== RIOT COUNTDOWN & TIME-EXTENSION FRENZY ("防暴倒计时 + 拆楼续秒") ====================
+
+  _ensureRiotBlitzStarted() {
+    if (this.blitz.active || this.blitz.cooldown > 0) return;
+    const baseDur = 60 + this.overbuildLevel * 10;
+    this.blitz.active = true;
+    this.blitz.maxTimer = baseDur;
+    this.blitz.timer = baseDur;
+    this.blitz.roundGold = 0;
+    this.blitz.roundCollapsed = 0;
+    this.blitz.heatMult = 1.0;
+  }
+
+  _extendRiotBlitz(addSeconds, label = '') {
+    this._ensureRiotBlitzStarted();
+    if (!this.blitz.active) return;
+    const cap = 95 + this.overbuildLevel * 15;
+    this.blitz.timer = Math.min(cap, this.blitz.timer + addSeconds);
+    this.blitz.maxTimer = Math.max(this.blitz.maxTimer, this.blitz.timer);
+    this.blitz.roundCollapsed += 1;
+    this.blitz.heatMult = Math.min(4.5, Number((1.0 + this.blitz.roundCollapsed * 0.16).toFixed(2)));
+    this.engine?.audio?.playTimeExtendTick?.(addSeconds >= 12);
+
+    if (label && this.engine?.player) {
+      this.engine.floatTexts?.push({
+        x: this.engine.player.x,
+        y: this.engine.player.y - 56,
+        text: `${label} +${addSeconds}s (狂拆 ${this.blitz.heatMult.toFixed(1)}x)`,
+        color: '#34D399',
+        scale: addSeconds >= 12 ? 1.28 : 1.04,
+        life: 0.95,
+        maxLife: 0.95,
+      });
+    }
+  }
+
+  _finishRiotBlitzCashout() {
+    this.blitz.active = false;
+    this.blitz.cooldown = 3.5;
+    const earnedGold = Math.round(this.blitz.roundGold);
+    const collapsed = this.blitz.roundCollapsed;
+    if (earnedGold > (this.state.bestBlitzGold || 0)) {
+      this.state.bestBlitzGold = earnedGold;
+    }
+
+    const permitReward = collapsed >= 2 ? (1 + Math.floor(collapsed / 4)) : 0;
+    if (permitReward > 0) {
+      this.state.permits = (this.state.permits || 0) + permitReward;
+      this.state.totalPermitsEarned = (this.state.totalPermitsEarned || 0) + permitReward;
+    }
+    this._saveState();
+    this.syncLeaderboards();
+
+    if (collapsed > 0 && this.engine) {
+      this.engine.audio?.playBlueprintStamp?.();
+      this.engine.callbacks?.onActBanner?.(
+        `防暴狂拆悬赏结算 · 单轮推平 ${collapsed} 处 · 收割 ${earnedGold.toLocaleString()} 金砖!`,
+        permitReward > 0
+          ? `颁发 +${permitReward} 枚【龙王拆迁批文】（当前共 ${this.state.permits} 枚）· 按 [B] 解锁蓝图神技，继续拆楼即开新轮!`
+          : '继续攻击任意建筑即可开启新一轮防暴狂拆悬赏!'
+      );
+    }
+    this.blitz.heatMult = 1.0;
+    this.blitz.roundGold = 0;
+    this.blitz.roundCollapsed = 0;
+  }
+
+  // ==================== B站 TOY 5-BOARD LEADERBOARD SYNC ====================
+
+  getLeaderboardScores(extraHype = 0) {
+    const liveHype = Math.max(this.state.bestHype || 0, Math.floor(this.engine?.player?.hype || 0), Math.floor(extraHype || 0));
+    if (liveHype > (this.state.bestHype || 0)) {
+      this.state.bestHype = liveHype;
+    }
+    const prestigeScore = (this.state.cityPrestigeLevel || 0) * 100
+      + this.totalBlueprintLevels * 15
+      + (this.state.totalPermitsEarned || 0);
+
+    return {
+      1: clamp(liveHype, 0, 16777215),
+      2: clamp(this.state.lifetimeGold || 0, 0, 16777215),
+      3: clamp(this.state.totalDemolished || 0, 0, 16777215),
+      4: clamp(Math.max(this.state.bestBlitzGold || 0, Math.round(this.blitz.roundGold || 0)), 0, 16777215),
+      5: clamp(prestigeScore, 0, 16777215),
+    };
+  }
+
+  syncLeaderboards(extraHype = 0) {
+    const sdk = this.sdk;
+    if (!sdk?.submitScore) return;
+    const scores = this.getLeaderboardScores(extraHype);
+    for (const boardId of [1, 2, 3, 4, 5]) {
+      if (scores[boardId] > 0) {
+        sdk.submitScore(boardId, scores[boardId]).catch?.(() => {});
       }
     }
   }
@@ -654,6 +1011,12 @@ export class BuildingDestructionSystem {
     const val = Math.max(1, Math.round(amount));
     this.state.goldBullion += val;
     this.state.lifetimeGold += val;
+    if (this.blitz.active) {
+      this.blitz.roundGold += val;
+      if (this.blitz.roundGold > (this.state.bestBlitzGold || 0)) {
+        this.state.bestBlitzGold = Math.round(this.blitz.roundGold);
+      }
+    }
     this._incomeBuckets.push({ t: this.engine?.elapsed || 0, v: val });
     this._saveThrottledDirty = true;
 
@@ -683,9 +1046,6 @@ export class BuildingDestructionSystem {
 
   // ==================== COMBAT, PROJECTILE, EXPLOSION & RAMMING HOOKS ====================
 
-  /**
-   * Finds the best nearby intact building within `rangePx` for soft auto-aim or pushing-against-wall auto-attack!
-   */
   findNearestBuildingForAttack(px, py, aimAngle = 0, rangePx = 115, requirePushAlign = false, moveDirX = 0, moveDirY = 0) {
     this.syncWithWorld();
     let best = null;
@@ -704,7 +1064,6 @@ export class BuildingDestructionSystem {
       if (requirePushAlign) {
         const dot = (toBldgX / toLen) * moveDirX + (toBldgY / toLen) * moveDirY;
         if (dot < 0.48) continue;
-        // Allow seamless walk-in through open South doorways unless player attacks manually or rams!
         const dtg = t.entry?.doorTrigger;
         if (dtg && px >= dtg.x0 - 8 && px <= dtg.x1 + 8 && py >= dtg.y0 - 20 && py <= dtg.y1 + 28) {
           continue;
@@ -723,9 +1082,6 @@ export class BuildingDestructionSystem {
     return best;
   }
 
-  /**
-   * Applies melee cone demolition damage to any building/landmark intersecting the swing!
-   */
   applyMeleeDemolition(aimAngle, reachPx, arcHalf, rawCombatDmg, isFinisher = false) {
     const engine = this.engine;
     const p = engine?.player;
@@ -757,13 +1113,10 @@ export class BuildingDestructionSystem {
     return hitBuildings;
   }
 
-  /**
-   * Applies radial blast demolition damage from explosions, grenades, or ultimates!
-   */
-  applyExplosionDemolition(x, y, radiusPx, rawBlastDmg) {
+  applyExplosionDemolition(x, y, radiusPx, rawBlastDmg, { fromChain = false } = {}) {
     if (this.engine?.hd2d?.builder?.multiFloorInterior?.isActive?.()) return 0;
     this.syncWithWorld();
-    const effRadius = radiusPx * this.blastSplashMult;
+    const effRadius = radiusPx * (fromChain ? 1.0 : this.blastSplashMult);
     let hitCount = 0;
 
     for (let i = 0; i < this.targets.length; i++) {
@@ -775,8 +1128,9 @@ export class BuildingDestructionSystem {
         const nearX = clamp(x, t.minX, t.maxX);
         const nearY = clamp(y, t.minY, t.maxY);
         this._applyStructuralDamage(t, rawBlastDmg * 1.35 * falloff, nearX, nearY, {
-          source: 'explosion',
+          source: fromChain ? 'chain_blast' : 'explosion',
           isFinisher: true,
+          chainDepth: fromChain ? 2 : 0,
         });
         hitCount += 1;
       }
@@ -784,9 +1138,6 @@ export class BuildingDestructionSystem {
     return hitCount;
   }
 
-  /**
-   * Applies projectile impact damage when a player bullet/sword-wave/black-card hits a building obstacle!
-   */
   applyObstacleHitDemolition(obs, rawProjDmg, hitX, hitY) {
     if (!obs) return false;
     this.syncWithWorld();
@@ -798,10 +1149,6 @@ export class BuildingDestructionSystem {
     return true;
   }
 
-  /**
-   * Bulldozer Dash / Mount Sprinting Ramming (`Lv.2+ 破拆重锤` unlocked!):
-   * Dashing or sprinting on a mount right into a building slams heavy structural damage into its facade!
-   */
   checkPlayerBulldozerRam() {
     if (!this.ramUnlocked) return;
     const engine = this.engine;
@@ -836,21 +1183,29 @@ export class BuildingDestructionSystem {
     }
   }
 
-  // ==================== CORE HARDNESS GATING & JENGA MULTI-STAGE COLLAPSE ====================
+  // ==================== CORE HARDNESS GATING, JENGA COLLAPSE & DOMINO/GAS CHAINS ====================
 
   _applyStructuralDamage(target, baseRawDmg, hitX, hitY, opts = {}) {
     if (!target || target.isCollapsed) return;
+    this._ensureRiotBlitzStarted();
+
     const engine = this.engine;
     const vfx = this._ensureVfx3D();
     const pTier = this.demolitionTier;
     const bTier = target.hardnessTier;
     const tierDiff = pTier - bTier;
 
+    // Active ShieldCore Belt on Mega-Landmark provides 42% shield mitigation until punctured (unless Orbital Laser true damage!)
+    const hasIntactShieldBelt = !opts.ignoreHardness
+      && target.kind === 'mega_landmark'
+      && target.sliceStates?.some((s) => !s.destroyed && s.kind === 'shield_core_belt');
+
     let tierMult = 1.0;
     let resisted = false;
     let heavilyDeflected = false;
-    if (tierDiff >= 0) {
-      // Crush bonus when player's demolition hammer exceeds building hardness!
+    if (opts.ignoreHardness) {
+      tierMult = 1.65;
+    } else if (tierDiff >= 0) {
       tierMult = 1.0 + tierDiff * 0.30;
     } else if (tierDiff === -1) {
       tierMult = 0.40;
@@ -861,41 +1216,32 @@ export class BuildingDestructionSystem {
       heavilyDeflected = true;
     }
 
-    const finalDmg = Math.max(1, Math.round(baseRawDmg * this.structDmgMult * tierMult));
+    const shieldMult = hasIntactShieldBelt ? 0.65 : 1.0;
+    const finalDmg = Math.max(1, Math.round(baseRawDmg * (opts.rawDirect ? 1.0 : this.structDmgMult) * tierMult * shieldMult));
     target.hitFlashTimer = 0.22;
-    this.recentFocusedTarget = target;
-    this.recentFocusTimer = 3.6;
+    if (opts.source !== 'drone' && opts.source !== 'excavator') {
+      this.recentFocusedTarget = target;
+      this.recentFocusTimer = 3.6;
+    }
 
     if (heavilyDeflected) {
-      if (opts.source !== 'drone') {
+      if (opts.source !== 'drone' && opts.source !== 'excavator') {
         engine?.audio?.playArmorDeflect?.();
         if (this._deflectToastCd <= 0) {
           this._deflectToastCd = 0.95;
           const reqMeta = HARDNESS_TIER_META[bTier];
           engine?.floatTexts?.push({
-            x: hitX,
-            y: hitY - 38,
-            text: `硬度压制! 需【${reqMeta.tag} 破拆重锤】`,
-            color: reqMeta.color,
-            scale: 1.08,
-            life: 0.9,
-            maxLife: 0.9,
+            x: hitX, y: hitY - 38, text: `硬度压制! 需【${reqMeta.tag} 破拆重锤】`, color: reqMeta.color, scale: 1.08, life: 0.9, maxLife: 0.9,
           });
         }
       }
-    } else if (opts.source !== 'drone') {
+    } else if (opts.source !== 'drone' && opts.source !== 'excavator') {
       engine?.audio?.playBuildingHit?.(bTier, tierDiff > 0 || opts.isFinisher);
       if (resisted && this._deflectToastCd <= 0) {
         this._deflectToastCd = 1.35;
         const reqMeta = HARDNESS_TIER_META[bTier];
         engine?.floatTexts?.push({
-          x: hitX,
-          y: hitY - 34,
-          text: `越级强拆 40% (升 ${reqMeta.tag} 破拆翻倍!)`,
-          color: '#FBBF24',
-          scale: 0.98,
-          life: 0.85,
-          maxLife: 0.85,
+          x: hitX, y: hitY - 34, text: `越级强拆 40% (升 ${reqMeta.tag} 破拆翻倍!)`, color: '#FBBF24', scale: 0.98, life: 0.85, maxLife: 0.85,
         });
       }
     }
@@ -913,54 +1259,34 @@ export class BuildingDestructionSystem {
     target.hp = Math.max(0, target.hp - dmg);
     if (entry) entry.hitShakeTimer = 0.22;
 
-    // Chip rubble + instant micro gold bar drop on strong hits!
     if (vfx && dmg >= 8) {
       vfx.spawnRubbleBurst({
-        x: hitX,
-        y: hitY,
-        zM: 1.35,
-        count: opts.isFinisher ? 8 : 4,
-        spreadPx: 28,
-        speedMult: 0.85,
+        x: hitX, y: hitY, zM: 1.35, count: opts.isFinisher ? 8 : 4, spreadPx: 28, speedMult: 0.85,
       });
       if (!opts.noChipGold && Math.random() < (opts.source === 'drone' ? 0.45 : 0.72)) {
         const chipVal = Math.max(1, Math.round(target.baseGold * 0.14 * this.goldValueMult));
         vfx.spawnGoldFountain({
-          x: hitX,
-          y: hitY,
-          zM: 1.2,
-          barCount: 1,
-          totalValue: chipVal,
-          fountainBoost: 0.82,
+          x: hitX, y: hitY, zM: 1.2, barCount: 1, totalValue: chipVal, fountainBoost: 0.82,
         });
       }
     }
 
-    // Half-HP Structural Tilt & Crack Stage
     if (!target.damagedVisual && target.hp > 0 && target.hp <= target.maxHp * 0.52) {
       target.damagedVisual = true;
       if (entry?.upperCutaway) {
         entry.upperCutaway.rotation.z = ((target.cx | 0) % 2 === 0 ? 1 : -1) * 0.045;
       }
       engine?.effects?.push({
-        kind: 'dust_puff',
-        x: target.cx,
-        y: target.cy,
-        zPx: 36,
-        size: 46,
-        color: '#CBD5E1',
-        life: 0.36,
-        maxLife: 0.36,
+        kind: 'dust_puff', x: target.cx, y: target.cy, zPx: 36, size: 46, color: '#CBD5E1', life: 0.36, maxLife: 0.36,
       });
     }
 
-    // 0 HP Total Collapse into Blender Modular Rubble (`Mod_Rubble_PancakeSlabs` + `Mod_Rubble_CraterGoldPlinth`)!
     if (target.hp <= 0) {
-      this._collapseRegularBuilding(target, vfx);
+      this._collapseRegularBuilding(target, vfx, opts.chainDepth || 0);
     }
   }
 
-  _collapseRegularBuilding(target, vfx) {
+  _collapseRegularBuilding(target, vfx, chainDepth = 0) {
     const engine = this.engine;
     target.isCollapsed = true;
     target.collapseAnim = 0.01;
@@ -969,7 +1295,14 @@ export class BuildingDestructionSystem {
     this.state.totalDemolished += 1;
     this._saveState();
 
-    // Dynamic O(1) Collider Release -> Flattened Ruin is 100% Walkable & Drivable!
+    // Riot Blitz Time Extension (+5.0s per demolished building!)
+    this._extendRiotBlitz(5.0, '破拆续秒');
+
+    // Milestone first-3-shops bonus permit so brand-new players earn extra permits fast!
+    if (this.state.totalDemolished === 3 || this.state.totalDemolished % 15 === 0) {
+      this.awardPermits(1, '强拆里程碑');
+    }
+
     for (const obs of target.colliders) {
       obs.disabled = true;
     }
@@ -999,30 +1332,18 @@ export class BuildingDestructionSystem {
       entry.rubbleGroup.visible = true;
     }
 
-    // Erupt 3D Voxel Debris Cloud + Gold Bullion Jackpot Fountain!
     const payout = Math.max(8, Math.round(target.baseGold * this.goldValueMult));
     const barCount = clamp(7 + target.hardnessTier * 5, 8, 26);
     if (vfx) {
       vfx.spawnRubbleBurst({
-        x: target.cx,
-        y: target.cy,
-        zM: 2.2,
-        count: 26 + target.hardnessTier * 8,
-        spreadPx: Math.max(target.w, target.d) * 0.65,
-        speedMult: 1.18,
-        preferGlass: target.hardnessTier >= 3,
+        x: target.cx, y: target.cy, zM: 2.2, count: 26 + target.hardnessTier * 8,
+        spreadPx: Math.max(target.w, target.d) * 0.65, speedMult: 1.18, preferGlass: target.hardnessTier >= 3,
       });
       vfx.spawnGoldFountain({
-        x: target.cx,
-        y: target.cy,
-        zM: 1.8,
-        barCount,
-        totalValue: payout,
-        spreadPx: Math.min(target.w, target.d) * 0.55,
-        fountainBoost: 1.16,
+        x: target.cx, y: target.cy, zM: 1.8, barCount, totalValue: payout,
+        spreadPx: Math.min(target.w, target.d) * 0.55, fountainBoost: 1.16,
       });
     } else {
-      // Headless / 2D fallback direct credit
       this.addGoldBullion(payout, target.cx, target.cy, { silent: true });
     }
 
@@ -1030,42 +1351,131 @@ export class BuildingDestructionSystem {
     engine?.shake?.add?.(0.45 + target.hardnessTier * 0.12);
     engine?.scene?.stampDecal?.('crater', target.cx, target.cy);
     engine?.effects?.push({
-      kind: 'shockwave',
-      x: target.cx,
-      y: target.cy,
-      zPx: 12,
-      radius: Math.max(target.w, target.d) * 0.85,
-      color: '#FACC15',
-      life: 0.38,
-      maxLife: 0.38,
+      kind: 'shockwave', x: target.cx, y: target.cy, zPx: 12,
+      radius: Math.max(target.w, target.d) * 0.85, color: '#FACC15', life: 0.38, maxLife: 0.38,
     });
     engine?.floatTexts?.push({
-      x: target.cx,
-      y: target.cy - 44,
-      text: `夷平【${target.title}】+${payout} 金砖!`,
-      color: '#FACC15',
-      scale: 1.24,
-      life: 1.15,
-      maxLife: 1.15,
+      x: target.cx, y: target.cy - 44, text: `夷平【${target.title}】+${payout} 金砖!`,
+      color: '#FACC15', scale: 1.24, life: 1.15, maxLife: 1.15,
     });
 
-    // Crush nearby villains under falling masonry!
     this._applyCollapseCrushToEnemies(target.cx, target.cy, Math.max(target.w, target.d) * 0.78 + 52, 135 * target.hardnessTier);
+
+    // Step 4 Blueprint Chain Tech A: Domino Sideways Collapse Wave (`domino_collapse`)!
+    if (this.dominoLevel > 0 && chainDepth < 3) {
+      this._triggerDominoCollapseChain(target, chainDepth);
+    }
+
+    // Step 4 Blueprint Chain Tech B: Gas Main 4-Way Cross Detonation (`gas_cross_chain`)!
+    if (this.gasCrossLevel > 0 && chainDepth < 2) {
+      this._triggerGasCrossChainBlast(target.cx, target.cy, target.hardnessTier);
+    }
   }
 
   /**
-   * Jenga Floor-by-Floor Slice Destruction on the 6 Procedural Mega-Landmarks (`T4–T6`)!
+   * Blueprint 1 (`domino_collapse`): Tilts collapsing building toward nearest intact neighbor within 360px
+   * and slams massive structural domino crush damage into it!
    */
+  _triggerDominoCollapseChain(sourceTarget, chainDepth = 0) {
+    let neighbor = null;
+    let bestD = 375;
+    for (let i = 0; i < this.targets.length; i++) {
+      const cand = this.targets[i];
+      if (cand === sourceTarget || cand.isCollapsed) continue;
+      const d = dist(sourceTarget.cx, sourceTarget.cy, cand.cx, cand.cy);
+      if (d < bestD) {
+        bestD = d;
+        neighbor = cand;
+      }
+    }
+
+    const dirX = neighbor ? (neighbor.cx - sourceTarget.cx) / Math.max(1, bestD) : 1;
+    const dirY = neighbor ? (neighbor.cy - sourceTarget.cy) / Math.max(1, bestD) : 0;
+    sourceTarget.collapseTiltZ = -dirX * 0.82;
+    sourceTarget.collapseTiltX = dirY * 0.82;
+
+    if (!neighbor) return;
+    const engine = this.engine;
+    engine?.audio?.playDominoTiltCrash?.();
+    const ratio = Math.min(0.95, 0.50 + (this.dominoLevel - 1) * 0.22);
+    const dominoRawDmg = Math.max(95, Math.round(sourceTarget.maxHp * ratio));
+
+    engine?.effects?.push({
+      kind: 'shockwave',
+      x: (sourceTarget.cx + neighbor.cx) * 0.5,
+      y: (sourceTarget.cy + neighbor.cy) * 0.5,
+      zPx: 24,
+      radius: 145,
+      color: '#F59E0B',
+      life: 0.36,
+      maxLife: 0.36,
+    });
+    engine?.floatTexts?.push({
+      x: neighbor.cx,
+      y: neighbor.cy - 54,
+      text: `多米诺压楼连锁!!`,
+      color: '#F59E0B',
+      scale: 1.26,
+      life: 1.0,
+      maxLife: 1.0,
+    });
+
+    this._applyStructuralDamage(neighbor, dominoRawDmg, neighbor.cx, neighbor.cy, {
+      source: 'domino',
+      rawDirect: true,
+      ignoreHardness: this.dominoLevel >= 3,
+      isFinisher: true,
+      chainDepth: chainDepth + 1,
+    });
+  }
+
+  /**
+   * Blueprint 3 (`gas_cross_chain`): Fires 4-way cardinal cross-blast explosions along underground gas pipes!
+   */
+  _triggerGasCrossChainBlast(cx, cy, tier = 1) {
+    const engine = this.engine;
+    if (!engine) return;
+    const lv = this.gasCrossLevel;
+    const span = 185 + lv * 48;
+    const blastDmg = Math.round((55 + tier * 25 + lv * 35) * (engine.player?.atkMult || 1));
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let k = 0; k < dirs.length; k++) {
+      const bx = cx + dirs[k][0] * span * 0.68;
+      const by = cy + dirs[k][1] * span * 0.68;
+      if (engine.explosions3D || engine.hd2d) {
+        triggerPixelExplosion(engine, {
+          x: bx,
+          y: by,
+          radius: 96 + lv * 14,
+          damage: blastDmg,
+          fromPlayer: true,
+          fromEnemy: false,
+          coreColor: '#FEF08A',
+          fireColor: '#F43F5E',
+          smokeColor: '#1E293B',
+          label: k === 0 ? '燃气十字殉爆!!' : null,
+          chainDepth: 2,
+        });
+      }
+      this.applyExplosionDemolition(bx, by, 96 + lv * 14, blastDmg * 0.85, { fromChain: true });
+    }
+  }
+
   _damageMegaLandmarkJenga(target, dmg, hitX, hitY, vfx, opts) {
     const engine = this.engine;
     target.hitShakeTimer = 0.24;
 
-    // Pick lowest intact Jenga structural slice first (classic Jenga bottom-extraction!), falling back to Podium when all slices are gone!
+    // Orbital Laser can snipe ShieldCore or GoldVault directly from above; ground attacks extract lowest intact Jenga slice!
     let activeSlice = null;
-    for (let i = 0; i < target.sliceStates.length; i++) {
-      if (!target.sliceStates[i].destroyed) {
-        activeSlice = target.sliceStates[i];
-        break;
+    if (opts.preferSpecialBelt) {
+      activeSlice = target.sliceStates.find((s) => !s.destroyed && (s.kind === 'shield_core_belt' || s.kind === 'gold_vault_belt')) || null;
+    }
+    if (!activeSlice) {
+      for (let i = 0; i < target.sliceStates.length; i++) {
+        if (!target.sliceStates[i].destroyed) {
+          activeSlice = target.sliceStates[i];
+          break;
+        }
       }
     }
     if (!activeSlice && !target.podiumState.destroyed) {
@@ -1081,77 +1491,54 @@ export class BuildingDestructionSystem {
     if (vfx && dmg >= 10) {
       const isVault = activeSlice.kind === 'gold_vault_belt';
       vfx.spawnRubbleBurst({
-        x: hitX,
-        y: hitY,
-        zM: Math.min(8.0, sliceWorldZM),
-        count: opts.isFinisher ? 10 : 5,
-        spreadPx: 42,
-        preferGlass: true,
-        preferGold: isVault,
+        x: hitX, y: hitY, zM: Math.min(8.5, sliceWorldZM),
+        count: opts.isFinisher ? 10 : 5, spreadPx: 42, preferGlass: true, preferGold: isVault,
       });
       if (!opts.noChipGold && Math.random() < (isVault ? 0.92 : 0.65)) {
         const chipVal = Math.max(2, Math.round(target.baseGold * 0.12 * activeSlice.lootMultiplier * this.goldValueMult));
         vfx.spawnGoldFountain({
-          x: hitX,
-          y: hitY,
-          zM: Math.min(6.5, sliceWorldZM),
-          barCount: isVault ? 3 : 1,
-          totalValue: chipVal,
-          fountainBoost: 1.05,
+          x: hitX, y: hitY, zM: Math.min(6.8, sliceWorldZM),
+          barCount: isVault ? 3 : 1, totalValue: chipVal, fountainBoost: 1.05,
         });
       }
     }
 
-    // Half-HP Slice Crack & Lean: Mount `Mod_Rubble_TiltedCrackSlice` right inside the damaged slice!
     if (!activeSlice.crackedMounted && activeSlice.hp > 0 && activeSlice.hp <= activeSlice.maxHp * 0.52 && activeSlice.holder) {
       activeSlice.crackedMounted = true;
       const tiltDir = (activeSlice.index % 2 === 0 ? 1 : -1);
       activeSlice.holder.rotation.z = tiltDir * 0.055;
       const crack = mountShanghaiGlbAsset(activeSlice.holder, 'Mod_Rubble_TiltedCrackSlice', {
-        x: 0,
-        y: 0,
-        z: 0,
-        scale: 0.98,
-        generationId: getShanghaiHydrationGeneration(),
-        castShadow: false,
+        x: 0, y: 0, z: 0, scale: 0.98, generationId: getShanghaiHydrationGeneration(), castShadow: false,
       });
       activeSlice.crackNode = crack;
     }
 
-    // Slice Shattered -> Trigger Jenga Gravity Drop of ALL Upper Skyscraper Floors & Crown!
     if (activeSlice.hp <= 0) {
       activeSlice.destroyed = true;
       if (activeSlice.holder) activeSlice.holder.visible = false;
 
       const isVault = activeSlice.kind === 'gold_vault_belt';
+      const isShield = activeSlice.kind === 'shield_core_belt';
       const slicePayout = Math.max(18, Math.round(target.baseGold * activeSlice.lootMultiplier * this.goldValueMult));
-      const sliceBars = clamp(Math.round(14 * activeSlice.lootMultiplier), 12, 46);
+      const sliceBars = clamp(Math.round(14 * activeSlice.lootMultiplier), 12, 48);
+
+      // Riot Blitz Time Extension (+3.5s per floor, +6s on GoldVault!)
+      this._extendRiotBlitz(isVault ? 6.0 : 3.5, isVault ? '金库爆破' : '削层续秒');
 
       if (vfx) {
         vfx.spawnRubbleBurst({
-          x: target.cx,
-          y: target.cy,
-          zM: Math.min(9.5, sliceWorldZM),
-          count: isVault ? 48 : 34,
-          spreadPx: target.w * 0.65,
-          speedMult: 1.32,
-          preferGlass: true,
-          preferGold: isVault,
+          x: target.cx, y: target.cy, zM: Math.min(9.8, sliceWorldZM),
+          count: isVault ? 50 : 34, spreadPx: target.w * 0.65, speedMult: 1.32, preferGlass: true, preferGold: isVault,
         });
         vfx.spawnGoldFountain({
-          x: target.cx,
-          y: target.cy,
-          zM: Math.min(7.5, sliceWorldZM),
-          barCount: sliceBars,
-          totalValue: slicePayout,
-          spreadPx: target.w * 0.58,
-          fountainBoost: isVault ? 1.42 : 1.22,
+          x: target.cx, y: target.cy, zM: Math.min(7.8, sliceWorldZM),
+          barCount: sliceBars, totalValue: slicePayout, spreadPx: target.w * 0.58, fountainBoost: isVault ? 1.48 : 1.22,
         });
       } else {
         this.addGoldBullion(slicePayout, target.cx, target.cy, { silent: true });
       }
 
-      // Drop all upper slices & crown down by `activeSlice.heightM` under real gravity!
+      // Drop all upper slices & crown above `activeSlice.index` down by `activeSlice.heightM`!
       const dropH = activeSlice.heightM;
       for (const s of target.sliceStates) {
         if (!s.destroyed && s.index > activeSlice.index) {
@@ -1163,23 +1550,19 @@ export class BuildingDestructionSystem {
       target.crownDropVy = Math.min(target.crownDropVy, -1.2);
 
       engine?.audio?.playSliceCollapse?.(isVault);
-      engine?.shake?.add?.(isVault ? 0.78 : 0.58);
+      engine?.shake?.add?.(isVault ? 0.80 : 0.58);
       engine?.effects?.push({
-        kind: 'shockwave',
-        x: target.cx,
-        y: target.cy,
-        zPx: 24,
-        radius: target.w * 0.95,
-        color: isVault ? '#FACC15' : '#38BDF8',
-        life: 0.42,
-        maxLife: 0.42,
+        kind: 'shockwave', x: target.cx, y: target.cy, zPx: 24,
+        radius: target.w * 0.98, color: isVault ? '#FACC15' : isShield ? '#22D3EE' : '#38BDF8', life: 0.42, maxLife: 0.42,
       });
       engine?.floatTexts?.push({
         x: target.cx,
         y: target.cy - 62,
         text: isVault
-          ? `金库夹层爆破!! 3.5x 金砖喷泉 +${slicePayout}!`
-          : `抽爆第 ${activeSlice.index + 2} 层!! 上层塔身轰然下坠 +${slicePayout}!`,
+          ? `金库夹层爆破!! 4.2x 金砖暴雨 +${slicePayout}!`
+          : isShield
+            ? `财阀护盾核心击穿!! 全塔减伤瓦解 +${slicePayout}!`
+            : `抽爆第 ${activeSlice.index + 2} 层!! 上层塔身轰然下坠 +${slicePayout}!`,
         color: isVault ? '#FDE047' : '#38BDF8',
         scale: isVault ? 1.42 : 1.22,
         life: 1.25,
@@ -1188,15 +1571,18 @@ export class BuildingDestructionSystem {
 
       this._applyCollapseCrushToEnemies(target.cx, target.cy, target.w * 0.85 + 64, 180);
 
-      // Check if entire mega-landmark (all slices + podium) has been demolished!
+      if (this.gasCrossLevel > 0 && isVault) {
+        this._triggerGasCrossChainBlast(target.cx, target.cy, target.hardnessTier);
+      }
+
       const anyRemaining = !target.podiumState.destroyed || target.sliceStates.some((s) => !s.destroyed);
       if (!anyRemaining) {
-        this._collapseEntireMegaLandmark(target, vfx);
+        this._collapseEntireMegaLandmark(target, vfx, opts.chainDepth || 0);
       }
     }
   }
 
-  _collapseEntireMegaLandmark(target, vfx) {
+  _collapseEntireMegaLandmark(target, vfx, chainDepth = 0) {
     const engine = this.engine;
     const rec = target.record;
     target.isCollapsed = true;
@@ -1204,9 +1590,17 @@ export class BuildingDestructionSystem {
     target.rebuildTimer = 65.0;
     this.sessionCollapsedCount += 1;
     this.state.totalDemolished += 1;
+
+    // Award permanent Dragon-King Demolition Permits (`+2 ~ +4` 批文 per Mega-Landmark!)
+    const permitBonus = target.hardnessTier >= 6 ? 4 : target.hardnessTier === 5 ? 3 : 2;
+    this.state.permits = (this.state.permits || 0) + permitBonus;
+    this.state.totalPermitsEarned = (this.state.totalPermitsEarned || 0) + permitBonus;
     this._saveState();
 
-    // Release landmark collider so player & mounts can walk right over the golden vault crater!
+    // Gothic Clock Tower grants massive +25s Bullet-Time Blitz Extension! Other landmarks grant +15s!
+    const isClockTower = target.id === 'yh_gothic_clock_tower';
+    this._extendRiotBlitz(isClockTower ? 25.0 : 15.0, isClockTower ? '钟塔碎裂加时' : '摩天轰塌续秒');
+
     for (const obs of target.colliders) {
       obs.disabled = true;
     }
@@ -1233,26 +1627,15 @@ export class BuildingDestructionSystem {
     }
     if (target.rubbleGroup) target.rubbleGroup.visible = true;
 
-    const jackpot = Math.max(90, Math.round(target.baseGold * 4.2 * this.goldValueMult));
+    const jackpot = Math.max(90, Math.round(target.baseGold * 4.5 * this.goldValueMult));
     if (vfx) {
       vfx.spawnRubbleBurst({
-        x: target.cx,
-        y: target.cy,
-        zM: 3.6,
-        count: 64,
-        spreadPx: target.w * 0.95,
-        speedMult: 1.48,
-        preferGlass: true,
-        preferGold: true,
+        x: target.cx, y: target.cy, zM: 3.6, count: 64,
+        spreadPx: target.w * 0.95, speedMult: 1.48, preferGlass: true, preferGold: true,
       });
       vfx.spawnGoldFountain({
-        x: target.cx,
-        y: target.cy,
-        zM: 2.8,
-        barCount: 54,
-        totalValue: jackpot,
-        spreadPx: target.w * 0.72,
-        fountainBoost: 1.55,
+        x: target.cx, y: target.cy, zM: 2.8, barCount: 56, totalValue: jackpot,
+        spreadPx: target.w * 0.72, fountainBoost: 1.55,
       });
     } else {
       this.addGoldBullion(jackpot, target.cx, target.cy, { silent: true });
@@ -1264,10 +1647,18 @@ export class BuildingDestructionSystem {
     engine?.screenFx?.trigger?.('fever');
     engine?.scene?.stampDecal?.('crater', target.cx, target.cy);
     engine?.callbacks?.onActBanner?.(
-      `摩天地标轰然倒塌 · 【${target.title}】夷为金库弹坑!`,
-      `爆出巨额财阀金砖 +${jackpot.toLocaleString()} · 废墟区域已完全打通可自由通行!`
+      `摩天地标轰塌 · 【${target.title}】爆金 +${jackpot.toLocaleString()} · 获 +${permitBonus} 拆迁批文!`,
+      `当前持有 ${this.state.permits} 枚【龙王拆迁批文】· 点击左下角 [蓝图] 或按 [B] 解锁黑科技!`
     );
-    this._applyCollapseCrushToEnemies(target.cx, target.cy, target.w * 1.15 + 110, 460);
+    this._applyCollapseCrushToEnemies(target.cx, target.cy, target.w * 1.15 + 110, 480);
+
+    if (this.dominoLevel > 0 && chainDepth < 3) {
+      this._triggerDominoCollapseChain(target, chainDepth);
+    }
+    if (this.gasCrossLevel > 0 && chainDepth < 2) {
+      this._triggerGasCrossChainBlast(target.cx, target.cy, target.hardnessTier);
+    }
+    this.syncLeaderboards();
   }
 
   _applyCollapseCrushToEnemies(cx, cy, radiusPx, rawCrushDmg) {
@@ -1278,18 +1669,13 @@ export class BuildingDestructionSystem {
       if (e.hp <= 0) continue;
       if (dist(cx, cy, e.x, e.y) <= radiusPx + (e.radius || 16)) {
         engine._damageEnemy?.(e, dmg, {
-          isCrit: true,
-          knockForce: 460,
-          fromX: cx,
-          fromY: cy,
-          word: '坍塌砸扁!!',
-          poiseDmg: 95,
+          isCrit: true, knockForce: 460, fromX: cx, fromY: cy, word: '坍塌砸扁!!', poiseDmg: 95,
         });
       }
     }
   }
 
-  // ==================== AUTONOMOUS 3D DEMOLITION DRONES & PER-FRAME STEP ====================
+  // ==================== STEP 4 ARMADA: DRONES, GOLDEN EXCAVATORS, WRECKING BALLS & ORBITAL LASER ====================
 
   _stepDemolitionDrones(dt) {
     const want = this.droneCount;
@@ -1304,21 +1690,11 @@ export class BuildingDestructionSystem {
       const idx = this.drones.length;
       const ang = (Math.PI * 2 * idx) / Math.max(1, want);
       this.drones.push({
-        slot: idx,
-        x: p.x + Math.cos(ang) * 72,
-        y: p.y + Math.sin(ang) * 56,
-        zM: 2.8 + (idx % 2) * 0.65,
-        vx: 0,
-        vy: 0,
-        yaw: ang,
-        fireCd: 0.25 + idx * 0.12,
-        laserTimer: 0,
-        laserTarget: null,
+        slot: idx, x: p.x + Math.cos(ang) * 72, y: p.y + Math.sin(ang) * 56, zM: 2.8 + (idx % 2) * 0.65,
+        vx: 0, vy: 0, yaw: ang, fireCd: 0.25 + idx * 0.12, laserTimer: 0, laserTarget: null,
       });
     }
-    if (this.drones.length > want) {
-      this.drones.length = want;
-    }
+    if (this.drones.length > want) this.drones.length = want;
     if (want === 0) return;
 
     const pTier = this.demolitionTier;
@@ -1330,7 +1706,6 @@ export class BuildingDestructionSystem {
       if (dr.laserTimer > 0) dr.laserTimer = Math.max(0, dr.laserTimer - dt);
       dr.fireCd -= dt;
 
-      // Pick best nearby building target (preferring buildings <= demolitionTier within 540px of player) or nearby enemy!
       let bestBuilding = null;
       let bestBScore = -1e9;
       for (let ti = 0; ti < this.targets.length; ti++) {
@@ -1338,7 +1713,6 @@ export class BuildingDestructionSystem {
         if (t.isCollapsed) continue;
         const dPlayer = dist(p.x, p.y, t.cx, t.cy);
         if (dPlayer > 560) continue;
-        // Spread drones across multiple nearby buildings slightly using slot hash
         const slotBias = ((ti + i) % 3 === 0) ? 0.14 : 0;
         const tierBonus = t.hardnessTier <= pTier ? 0.65 : (t.hardnessTier === pTier + 1 ? 0.12 : -0.5);
         const damagedBonus = t.hp < t.maxHp ? 0.22 : 0;
@@ -1354,10 +1728,7 @@ export class BuildingDestructionSystem {
       for (const e of engine.enemies || []) {
         if (e.hp <= 0) continue;
         const de = dist(p.x, p.y, e.x, e.y);
-        if (de < bestEDist) {
-          bestEDist = de;
-          bestEnemy = e;
-        }
+        if (de < bestEDist) { bestEDist = de; bestEnemy = e; }
       }
 
       const orbitA = (engine.elapsed || 0) * 1.45 + (Math.PI * 2 * i) / want;
@@ -1377,19 +1748,15 @@ export class BuildingDestructionSystem {
         goalZM = 2.5;
       }
 
-      const dx = goalX - dr.x;
-      const dy = goalY - dr.y;
-      const targetVx = clamp(dx * 3.8, -360, 360);
-      const targetVy = clamp(dy * 3.8, -360, 360);
+      const targetVx = clamp((goalX - dr.x) * 3.8, -360, 360);
+      const targetVy = clamp((goalY - dr.y) * 3.8, -360, 360);
       dr.vx += (targetVx - dr.vx) * Math.min(1, dt * 7.5);
       dr.vy += (targetVy - dr.vy) * Math.min(1, dt * 7.5);
       dr.x += dr.vx * dt;
       dr.y += dr.vy * dt;
       dr.zM += (goalZM - dr.zM) * Math.min(1, dt * 4.5);
 
-      if (Math.hypot(dr.vx, dr.vy) > 12) {
-        dr.yaw = Math.atan2(dr.vy, dr.vx);
-      }
+      if (Math.hypot(dr.vx, dr.vy) > 12) dr.yaw = Math.atan2(dr.vy, dr.vx);
 
       if (dr.fireCd <= 0) {
         dr.fireCd = fireInterval;
@@ -1401,27 +1768,278 @@ export class BuildingDestructionSystem {
           dr.laserTimer = 0.18;
           dr.laserTarget = { x: hitX, y: hitY, zM: hitZM };
           engine.audio?.playDroneLaser?.();
-          this._applyStructuralDamage(bestBuilding, 24 * overclock, hitX, hitY, {
-            source: 'drone',
-            isFinisher: false,
-          });
+          this._applyStructuralDamage(bestBuilding, 24 * overclock, hitX, hitY, { source: 'drone' });
         } else if (bestEnemy) {
           dr.yaw = Math.atan2(bestEnemy.y - dr.y, bestEnemy.x - dr.x);
           dr.laserTimer = 0.18;
           dr.laserTarget = { x: bestEnemy.x, y: bestEnemy.y, zM: 1.1 };
           engine.audio?.playDroneLaser?.();
           const eDmg = Math.max(8, Math.round(18 * overclock * (p.atkMult || 1)));
-          engine._damageEnemy?.(bestEnemy, eDmg, {
-            isCrit: false,
-            knockForce: 45,
-            fromX: dr.x,
-            fromY: dr.y,
-            poiseDmg: 8,
+          engine._damageEnemy?.(bestEnemy, eDmg, { isCrit: false, knockForce: 45, fromX: dr.x, fromY: dr.y, poiseDmg: 8 });
+        }
+      }
+    }
+  }
+
+  /**
+   * Blueprint 4 (`excavator_corps`): 1..4 Ground-driving 3D Golden Excavators that crawl up to nearby buildings and slam hydraulic breaker blows!
+   */
+  _stepGoldenExcavators(dt) {
+    const want = this.excavatorCount;
+    const engine = this.engine;
+    const p = engine?.player;
+    if (!p || engine?.hd2d?.builder?.multiFloorInterior?.isActive?.()) {
+      this.excavators.length = 0;
+      return;
+    }
+
+    while (this.excavators.length < want) {
+      const idx = this.excavators.length;
+      const a = (Math.PI * 2 * idx) / Math.max(1, want);
+      this.excavators.push({
+        slot: idx, x: p.x + Math.cos(a) * 92, y: p.y + Math.sin(a) * 76, elevM: 0.04,
+        yaw: a, hitCd: 0.4 + idx * 0.2, strikeAnim: 0,
+      });
+    }
+    if (this.excavators.length > want) this.excavators.length = want;
+    if (want === 0) return;
+
+    const bp = engine.scene?.activeBlueprint;
+    for (let i = 0; i < this.excavators.length; i++) {
+      const ex = this.excavators[i];
+      if (ex.strikeAnim > 0) ex.strikeAnim = Math.max(0, ex.strikeAnim - dt);
+      ex.hitCd -= dt;
+
+      // Pick closest intact building within 520px of player
+      let targetB = null;
+      let bestScore = -1e9;
+      for (let ti = 0; ti < this.targets.length; ti++) {
+        const t = this.targets[ti];
+        if (t.isCollapsed) continue;
+        const dp = dist(p.x, p.y, t.cx, t.cy);
+        if (dp > 540) continue;
+        const tierFit = t.hardnessTier <= this.demolitionTier + 1 ? 0.5 : -0.3;
+        const slotSpread = ((ti + i) % want === 0) ? 0.25 : 0;
+        const sc = (1 - dp / 560) * 0.6 + tierFit + slotSpread;
+        if (sc > bestScore) { bestScore = sc; targetB = t; }
+      }
+
+      if (targetB) {
+        const nearX = clamp(ex.x, targetB.minX - 24, targetB.maxX + 24);
+        const nearY = clamp(ex.y, targetB.minY - 24, targetB.maxY + 24);
+        const edgeD = pointToAabbDist(ex.x, ex.y, targetB.minX, targetB.maxX, targetB.minY, targetB.maxY);
+        const toX = targetB.cx - ex.x;
+        const toY = targetB.cy - ex.y;
+        ex.yaw = Math.atan2(toY, toX);
+
+        if (edgeD > 28) {
+          const spd = 195;
+          ex.x += Math.cos(ex.yaw) * spd * dt;
+          ex.y += Math.sin(ex.yaw) * spd * dt;
+        } else if (ex.hitCd <= 0) {
+          ex.hitCd = 0.86;
+          ex.strikeAnim = 0.24;
+          const hammerDmg = 56 + want * 26;
+          this._applyStructuralDamage(targetB, hammerDmg, nearX, nearY, {
+            source: 'excavator',
+            isFinisher: true,
+          });
+        }
+      } else {
+        // Escort formation beside player
+        const escortA = (engine.elapsed || 0) * 0.8 + (Math.PI * 2 * i) / want;
+        const gx = p.x + Math.cos(escortA) * 88;
+        const gy = p.y + Math.sin(escortA) * 68;
+        const dx = gx - ex.x;
+        const dy = gy - ex.y;
+        if (Math.hypot(dx, dy) > 12) {
+          ex.yaw = Math.atan2(dy, dx);
+          ex.x += clamp(dx * 3.0, -220, 220) * dt;
+          ex.y += clamp(dy * 3.0, -220, 220) * dt;
+        }
+      }
+
+      // Snap back near player if player teleports or rides far away
+      if (dist(p.x, p.y, ex.x, ex.y) > 780) {
+        ex.x = p.x + (i % 2 === 0 ? -70 : 70);
+        ex.y = p.y + 55;
+      }
+      ex.elevM = bp ? (getElevationPxAt(bp, ex.x, ex.y) / PX_PER_UNIT) + 0.03 : 0.03;
+    }
+  }
+
+  /**
+   * Blueprint 2 (`wrecking_ball`): 1..2 Orbiting 3D Chained Spiked Wrecking Balls when mounted or moving briskly!
+   */
+  _stepWreckingBalls(dt) {
+    const lv = this.wreckingBallLevel;
+    const engine = this.engine;
+    const p = engine?.player;
+    const movingFast = p && (Boolean(p.activeMount) || Math.hypot(p.vx || 0, p.vy || 0) >= 120 || (p.dashTimer || 0) > 0);
+    if (lv <= 0 || !p || !movingFast || engine?.hd2d?.builder?.multiFloorInterior?.isActive?.()) {
+      this.wreckingBalls.length = 0;
+      return;
+    }
+
+    const ballCount = lv >= 2 ? 2 : 1;
+    const orbitR = lv >= 3 ? 104 : 88;
+    const angularSpeed = p.activeMount ? 6.8 : 5.4;
+    const now = engine.elapsed || 0;
+    const bp = engine.scene?.activeBlueprint;
+
+    while (this.wreckingBalls.length < ballCount) {
+      this.wreckingBalls.push({ x: p.x, y: p.y, angle: 0, scale: 1.0, elevM: 0 });
+    }
+    if (this.wreckingBalls.length > ballCount) this.wreckingBalls.length = ballCount;
+
+    for (let i = 0; i < ballCount; i++) {
+      const wb = this.wreckingBalls[i];
+      const ang = now * angularSpeed + i * Math.PI;
+      wb.angle = ang;
+      wb.x = p.x + Math.cos(ang) * orbitR;
+      wb.y = p.y + Math.sin(ang) * orbitR;
+      wb.scale = lv >= 3 ? 1.28 : 1.04;
+      wb.elevM = bp ? (getElevationPxAt(bp, wb.x, wb.y) / PX_PER_UNIT) : 0;
+
+      // Smash buildings intersecting the wrecking ball!
+      const hitRadius = lv >= 3 ? 34 : 26;
+      for (let ti = 0; ti < this.targets.length; ti++) {
+        const t = this.targets[ti];
+        if (t.isCollapsed) continue;
+        if (pointToAabbDist(wb.x, wb.y, t.minX, t.maxX, t.minY, t.maxY) <= hitRadius) {
+          const lastAt = this._wreckHitCooldown.get(t.uid) || -99;
+          if (now - lastAt >= 0.24) {
+            this._wreckHitCooldown.set(t.uid, now);
+            engine.audio?.playWreckingBallClang?.();
+            this._applyStructuralDamage(t, (42 + lv * 22) * (p.atkMult || 1), wb.x, wb.y, {
+              source: 'wrecking_ball',
+              isFinisher: lv >= 3,
+            });
+          }
+        }
+      }
+
+      // Smash enemies intersecting the wrecking ball!
+      for (const e of engine.enemies || []) {
+        if (e.hp <= 0) continue;
+        if (dist(wb.x, wb.y, e.x, e.y) <= hitRadius + (e.radius || 16)) {
+          const eKey = `en_${e.id}`;
+          const lastAt = this._wreckHitCooldown.get(eKey) || -99;
+          if (now - lastAt >= 0.26) {
+            this._wreckHitCooldown.set(eKey, now);
+            engine.audio?.playWreckingBallClang?.();
+            engine._damageEnemy?.(e, Math.round((34 + lv * 18) * (p.atkMult || 1)), {
+              isCrit: true, knockForce: 320, fromX: p.x, fromY: p.y, word: '铁球碾碎!', poiseDmg: 28,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Blueprint 5 (`orbital_dragon_cannon`): Periodic 28m Sky-Piercing Orbital Dragon Laser Strike (ignores hardness!).
+   */
+  _stepOrbitalDragonCannon(dt) {
+    const lv = this.orbitalLaserLevel;
+    const engine = this.engine;
+    const p = engine?.player;
+    if (this.orbitalStrike.timer > 0) {
+      this.orbitalStrike.timer = Math.max(0, this.orbitalStrike.timer - dt);
+    }
+    if (lv <= 0 || !p || engine?.hd2d?.builder?.multiFloorInterior?.isActive?.()) return;
+
+    this.orbitalStrike.cooldown -= dt;
+    if (this.orbitalStrike.cooldown > 0) return;
+
+    const interval = Math.max(3.6, 7.2 - (lv - 1) * 1.4);
+    // Prefer Mega-Landmarks or highest-HP intact building within 640px, or Boss!
+    let bestTarget = null;
+    let bestVal = -1e9;
+    for (let i = 0; i < this.targets.length; i++) {
+      const t = this.targets[i];
+      if (t.isCollapsed) continue;
+      const dp = dist(p.x, p.y, t.cx, t.cy);
+      if (dp > 680) continue;
+      const val = t.hardnessTier * 100 + (t.kind === 'mega_landmark' ? 350 : 0) - dp * 0.35;
+      if (val > bestVal) { bestVal = val; bestTarget = t; }
+    }
+
+    const boss = (engine.enemies || []).find((e) => e.hp > 0 && (e.isBoss || e.isElite) && dist(p.x, p.y, e.x, e.y) <= 580);
+    if (!bestTarget && !boss) {
+      this.orbitalStrike.cooldown = 1.0;
+      return;
+    }
+
+    this.orbitalStrike.cooldown = interval;
+    const tx = bestTarget ? bestTarget.cx : boss.x;
+    const ty = bestTarget ? bestTarget.cy : boss.y;
+    const bp = engine.scene?.activeBlueprint;
+    this.orbitalStrike.x = tx;
+    this.orbitalStrike.y = ty;
+    this.orbitalStrike.elevM = bp ? (getElevationPxAt(bp, tx, ty) / PX_PER_UNIT) : 0;
+    this.orbitalStrike.maxTimer = 0.68;
+    this.orbitalStrike.timer = 0.68;
+    this.orbitalStrike.scale = 1.0 + lv * 0.22;
+
+    engine.audio?.playOrbitalLaser?.();
+    engine.shake?.add?.(0.68);
+    engine.effects?.push({
+      kind: 'shockwave', x: tx, y: ty, zPx: 18, radius: 190, color: '#FACC15', life: 0.45, maxLife: 0.45,
+    });
+
+    const trueOrbitalDmg = (280 + lv * 240);
+    if (bestTarget) {
+      engine.floatTexts?.push({
+        x: tx, y: ty - 74, text: '【天基龙王炮 · 轨道蒸发!!】', color: '#FDE047', scale: 1.36, life: 1.15, maxLife: 1.15,
+      });
+      this._applyStructuralDamage(bestTarget, trueOrbitalDmg, tx, ty, {
+        source: 'orbital_laser',
+        ignoreHardness: true,
+        preferSpecialBelt: true,
+        isFinisher: true,
+      });
+    }
+    if (boss || engine.enemies?.length) {
+      for (const e of engine.enemies || []) {
+        if (e.hp <= 0) continue;
+        if (dist(tx, ty, e.x, e.y) <= 175 + (e.radius || 16)) {
+          engine._damageEnemy?.(e, Math.round((140 + lv * 85) * (p.atkMult || 1)), {
+            isCrit: true, knockForce: 380, fromX: tx, fromY: ty, word: '天基轰杀!!', poiseDmg: 110,
           });
         }
       }
     }
   }
+
+  /**
+   * Blueprint 6 (`chaebol_overbuild`): Crater Nitro Boost (+32% speed when stepping/riding over any flattened ruin!).
+   */
+  _stepCraterNitroBoost(dt) {
+    if (this.craterNitroTimer > 0) {
+      this.craterNitroTimer = Math.max(0, this.craterNitroTimer - dt);
+    }
+    if (this.overbuildLevel <= 0) return;
+    const p = this.engine?.player;
+    if (!p) return;
+
+    for (let i = 0; i < this.targets.length; i++) {
+      const t = this.targets[i];
+      if (!t.isCollapsed) continue;
+      if (p.x >= t.minX - 10 && p.x <= t.maxX + 10 && p.y >= t.minY - 10 && p.y <= t.maxY + 10) {
+        const wasCold = this.craterNitroTimer <= 0.1;
+        this.craterNitroTimer = 2.6;
+        if (wasCold) {
+          this.engine.floatTexts?.push({
+            x: p.x, y: p.y - 36, text: '废墟氮气加速 +32%!', color: '#38BDF8', scale: 1.05, life: 0.7, maxLife: 0.7,
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  // ==================== PER-FRAME UPDATE ====================
 
   update(dt) {
     if (!this.engine) return;
@@ -1438,7 +2056,16 @@ export class BuildingDestructionSystem {
       if (this.recentFocusTimer <= 0) this.recentFocusedTarget = null;
     }
 
-    // Update rolling 3-second Gold Bullion / sec meter
+    // Step Riot Countdown & Time-Extension Frenzy
+    if (this.blitz.cooldown > 0) this.blitz.cooldown = Math.max(0, this.blitz.cooldown - dt);
+    if (this.blitz.active) {
+      this.blitz.timer -= dt;
+      if (this.blitz.timer <= 0) {
+        this._finishRiotBlitzCashout();
+      }
+    }
+
+    // Rolling 3-second Gold Bullion / sec meter
     const now = this.engine.elapsed || 0;
     let windowSum = 0;
     for (let i = this._incomeBuckets.length - 1; i >= 0; i--) {
@@ -1456,25 +2083,28 @@ export class BuildingDestructionSystem {
         this._saveAcc = 0;
         this._saveThrottledDirty = false;
         this._saveState();
+        this.syncLeaderboards();
       }
     }
 
-    // 1. Bulldozer Dash / Mount Ramming Check
     this.checkPlayerBulldozerRam();
+    this._stepCraterNitroBoost(dt);
 
-    // 2. Step Building Collapse Sink Animations, Jenga Gravity Floor Drops & Auto-Rebuild Cooldowns
+    // Step Building Collapse Animations (including Domino Sideways Tilt!) & Jenga Gravity Floor Drops
     for (let i = 0; i < this.targets.length; i++) {
       const t = this.targets[i];
       if (t.hitFlashTimer > 0) t.hitFlashTimer = Math.max(0, t.hitFlashTimer - dt);
 
       if (t.kind === 'building') {
         if (t.isCollapsed && t.collapseAnim > 0 && t.collapseAnim < 1) {
-          t.collapseAnim = Math.min(1, t.collapseAnim + dt * 3.1);
+          t.collapseAnim = Math.min(1, t.collapseAnim + dt * 2.8);
           const e = t.entry;
           if (e) {
             const dropY = -t.collapseAnim * 3.4;
             if (e.upperCutaway) {
-              e.upperCutaway.position.y = dropY * 1.25;
+              e.upperCutaway.position.y = dropY * 1.18;
+              e.upperCutaway.rotation.z = (t.collapseTiltZ || 0) * t.collapseAnim;
+              e.upperCutaway.rotation.x = (t.collapseTiltX || 0) * t.collapseAnim;
               if (t.collapseAnim >= 1) e.upperCutaway.visible = false;
             }
             if (e.southFrontWall) {
@@ -1502,7 +2132,6 @@ export class BuildingDestructionSystem {
           rec.rootGroup.position.z = rec.worldY / PX_PER_UNIT;
         }
 
-        // Step Jenga Gravity Free-Fall for Upper Skyscraper Slices & Crown!
         if (!t.isCollapsed) {
           let slammed = false;
           for (const s of t.sliceStates) {
@@ -1513,7 +2142,7 @@ export class BuildingDestructionSystem {
               if (s.currentYM <= s.targetYM) {
                 s.currentYM = s.targetYM;
                 if (Math.abs(s.dropVy) > 3.2) {
-                  s.dropVy = Math.abs(s.dropVy) * 0.18; // Micro structural bounce on slam!
+                  s.dropVy = Math.abs(s.dropVy) * 0.18;
                   slammed = true;
                 } else {
                   s.dropVy = 0;
@@ -1542,12 +2171,10 @@ export class BuildingDestructionSystem {
         }
       }
 
-      // Optional background auto-rebuild timer so city stays alive even without manual rebuild click
       if (t.isCollapsed && t.rebuildTimer > 0) {
         t.rebuildTimer -= dt;
         if (t.rebuildTimer <= 0) {
           const p = this.engine.player;
-          // Wait until player is not standing directly inside the footprint before popping building back up
           const playerInside = p && pointToAabbDist(p.x, p.y, t.minX - 18, t.maxX + 18, t.minY - 18, t.maxY + 18) < 12;
           if (playerInside) {
             t.rebuildTimer = 2.5;
@@ -1558,10 +2185,13 @@ export class BuildingDestructionSystem {
       }
     }
 
-    // 3. Step Autonomous 3D Demolition Drones
+    // Step Complete 3D Demolition Armada!
     this._stepDemolitionDrones(dt);
+    this._stepGoldenExcavators(dt);
+    this._stepWreckingBalls(dt);
+    this._stepOrbitalDragonCannon(dt);
 
-    // 4. Step & Upload Single-DrawCall 3D Rubble + Gold Bullion Magnet Storm + Drone Rigs
+    // Sync Single-DrawCall 3D Rubble + Gold Bullion Magnet Storm + Drones + Excavators + Wrecking Balls + Orbital Laser!
     const vfx = this._ensureVfx3D();
     if (vfx) {
       const inPocket = Boolean(this.engine.hd2d?.builder?.multiFloorInterior?.isActive?.());
@@ -1572,22 +2202,31 @@ export class BuildingDestructionSystem {
         player: this.engine.player,
         magnetRadiusPx: this.magnetRadiusPx,
         drones: this.drones,
+        excavators: this.excavators,
+        wreckingBalls: this.wreckingBalls,
+        orbitalStrike: this.orbitalStrike,
         onCollectGold: (val, gx, gy) => this.addGoldBullion(val, gx, gy),
       });
     }
   }
 
-  // ==================== 2D HUD & PROJECTED BUILDING HARDNESS/HP OVERLAYS ====================
+  // ==================== HUD & 2D OVERLAYS ====================
 
   getHudState() {
     const tierMeta = HARDNESS_TIER_META[this.demolitionTier] || HARDNESS_TIER_META[1];
     const damagedCount = this.targets.filter((t) => t.isCollapsed || t.hp < t.maxHp).length;
+    const blueprints = this.getBlueprintSnapshots();
+    const canAffordAnyBlueprint = blueprints.some((b) => b.canAfford);
+
     return {
       goldBullion: this.state.goldBullion,
+      lifetimeGold: this.state.lifetimeGold,
       incomePerSec: this.incomePerSec,
       totalDemolished: this.state.totalDemolished,
       sessionCollapsedCount: this.sessionCollapsedCount,
       cityPrestigeLevel: this.state.cityPrestigeLevel,
+      permits: this.state.permits || 0,
+      canAffordAnyBlueprint,
       valuationMultText: `${(1 + this.state.cityPrestigeLevel * 0.5).toFixed(1)}x`,
       demolitionTier: this.demolitionTier,
       tierTag: tierMeta.tag,
@@ -1595,13 +2234,19 @@ export class BuildingDestructionSystem {
       tierColor: tierMeta.color,
       canRebuild: damagedCount > 0,
       prestigeReady: this.sessionCollapsedCount >= 5,
+      craterNitroActive: this.craterNitroTimer > 0,
+      blitz: this.blitz.active ? {
+        timer: Math.max(0, this.blitz.timer),
+        pct: clamp((this.blitz.timer / Math.max(1, this.blitz.maxTimer)) * 100, 0, 100),
+        heatMult: this.blitz.heatMult,
+        roundGold: Math.round(this.blitz.roundGold),
+        roundCollapsed: this.blitz.roundCollapsed,
+      } : null,
       upgrades: this.getUpgradeSnapshots(),
+      blueprints,
     };
   }
 
-  /**
-   * Returns nearby damaged or player-adjacent buildings for crisp 2D projected Hardness Tier + Structural HP + Jenga Floor Pips!
-   */
   getVisibleBuildingOverlays(maxItems = 5) {
     const p = this.engine?.player;
     if (!p || this.engine?.hd2d?.builder?.multiFloorInterior?.isActive?.()) return [];
@@ -1620,10 +2265,11 @@ export class BuildingDestructionSystem {
       let slicePips = null;
       if (t.kind === 'mega_landmark') {
         slicePips = [
-          { intact: !t.podiumState.destroyed, isVault: false },
+          { intact: !t.podiumState.destroyed, isVault: false, isShield: false },
           ...t.sliceStates.map((s) => ({
             intact: !s.destroyed,
             isVault: s.kind === 'gold_vault_belt',
+            isShield: s.kind === 'shield_core_belt',
           })),
         ];
       }

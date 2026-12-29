@@ -1,14 +1,15 @@
 /**
- * VoxelRubbleLoot3D — 单 DrawCall 3D 体素砖石碎块喷射 + 3D 黑卡金砖磁吸风暴 + 3D 自动破拆无人机群
+ * VoxelRubbleLoot3D — 双 DrawCall 3D 体素碎砖/金砖磁吸池 + 3D 自动拆迁军团（无人机 + 黄金挖掘机 + 流星破拆铁球 + 天基龙王炮）
  *
  * 性能与架构保证：
- * 1. 零动态 Mesh 分配：预分配 1 个体素砖块/玻璃碎渣 `THREE.InstancedMesh`（上限 320）+ 1 个 3D 梯形金砖 `THREE.InstancedMesh`（上限 240），
- *    采用稠密活跃队列（Swap-Pop + `mesh.count = activeCount`），满屏拆楼爆金仅消耗 2 个 DrawCalls，稳锁 >= 60 FPS！
- * 2. 真实 3D 抛物线弹跳 + 真空磁吸曲线（Vacuum Magnet Vortex）：
- *    金砖从破碎楼层高空喷泉式迸发、重力落地二次弹跳闪烁，进入主角 `magnetRadiusPx`（或存活满 1.85s 自动防丢回收）后，
- *    拉出流光曲线加速飞入主角怀中，触发五声音阶递升清脆吸金反馈！
- * 3. 可视化 3D 自动破拆无人机群（0..6 架）：
- *    黑金装甲机身 + 四旋翼高速旋转 + 悬浮呼吸倾角 + 黄金破拆脉冲激光束，真正把增量放置自动化做成看得见的 3D 爽感！
+ * 1. 零动态碎片 Mesh 分配：预分配 1 个体素砖块/玻璃碎渣 `THREE.InstancedMesh`（上限 320）+ 1 个 3D 梯形金砖 `THREE.InstancedMesh`（上限 240），
+ *    稠密活跃队列（Swap-Pop + `mesh.count = activeCount`），满屏拆楼爆金仅消耗 2 个 DrawCalls，稳锁 >= 60 FPS！
+ * 2. 3D 真空磁吸风暴（Vacuum Magnet Vortex）：落地二次弹跳后拉出漩涡流光飞入主角怀中，零漏捡防丢回收！
+ * 3. 第四步完整 3D 自动拆迁军团与蓝图神兵可视化：
+ *    - `0..6` 架 3D 黑金四旋翼破拆无人机（空中巡航 + 黄金脉冲激光）；
+ *    - `0..4` 台 3D 履带式【蓝翔黄金液压挖掘机】（履带底盘 + 旋转驾驶室 + 往复式黄金液压破拆锤地面推进砸楼！）；
+ *    - `0..2` 颗 3D 锁链【电驴流星破拆大铁球】（4 节锁链 + 黑金尖刺流星锤环身旋转撞楼！）；
+ *    - `28m` 擎天 3D【天基龙王轨道激光柱】（双层等离子光柱 + 地面旋转星环准星，从天而降蒸发摩天楼层！）。
  */
 
 import * as THREE from '../../../vendor/three.module.76dea815.js';
@@ -19,18 +20,19 @@ const to3D = (px) => px / PX_PER_UNIT;
 const MAX_RUBBLE = 320;
 const MAX_GOLD_BARS = 240;
 const MAX_DRONES = 6;
+const MAX_EXCAVATORS = 4;
+const MAX_WRECKING_BALLS = 2;
 
 const RUBBLE_PALETTE = [
-  new THREE.Color('#CBD5E1'), // 石材灰
-  new THREE.Color('#94A3B8'), // 混凝土灰
-  new THREE.Color('#B45309'), // 赤砖褐红
-  new THREE.Color('#38BDF8'), // 天穹钻石幕墙玻璃蓝
-  new THREE.Color('#FACC15'), // 鎏金雕花黄铜
-  new THREE.Color('#334155'), // 黑金钢梁
+  new THREE.Color('#CBD5E1'),
+  new THREE.Color('#94A3B8'),
+  new THREE.Color('#B45309'),
+  new THREE.Color('#38BDF8'),
+  new THREE.Color('#FACC15'),
+  new THREE.Color('#334155'),
 ];
 
 function buildGoldBullionGeometry() {
-  // Trapezoidal 3D gold ingot bar (wider base, narrower top face, crisp faceted bevel)
   const geo = new THREE.CylinderGeometry(0.13, 0.19, 0.12, 4, 1);
   geo.rotateY(Math.PI * 0.25);
   geo.scale(1.65, 1.0, 0.88);
@@ -44,31 +46,16 @@ function buildDroneRig3D(slotIdx = 0) {
   root.name = `DemolitionDrone3D_${slotIdx}`;
   root.visible = false;
 
-  const chassisMat = new THREE.MeshStandardMaterial({
-    color: '#1E293B',
-    roughness: 0.35,
-    metalness: 0.78,
-  });
+  const chassisMat = new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.35, metalness: 0.78 });
   const goldArmorMat = new THREE.MeshStandardMaterial({
-    color: '#FACC15',
-    emissive: '#B45309',
-    emissiveIntensity: 0.32,
-    roughness: 0.28,
-    metalness: 0.85,
+    color: '#FACC15', emissive: '#B45309', emissiveIntensity: 0.32, roughness: 0.28, metalness: 0.85,
   });
-  const coreGlowMat = new THREE.MeshBasicMaterial({
-    color: slotIdx % 2 === 0 ? '#22D3EE' : '#FDE047',
-  });
-  const rotorMat = new THREE.MeshBasicMaterial({
-    color: '#BAE6FD',
-    transparent: true,
-    opacity: 0.72,
-  });
+  const coreGlowMat = new THREE.MeshBasicMaterial({ color: slotIdx % 2 === 0 ? '#22D3EE' : '#FDE047' });
+  const rotorMat = new THREE.MeshBasicMaterial({ color: '#BAE6FD', transparent: true, opacity: 0.72 });
 
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
-  // Armored octagonal/voxel core + golden demolition bumper
   const core = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.62), chassisMat);
   core.castShadow = true;
   bodyGroup.add(core);
@@ -82,7 +69,6 @@ function buildDroneRig3D(slotIdx = 0) {
   visor.userData.skipNormalPass = true;
   bodyGroup.add(visor);
 
-  // Underslung demolition laser emitter barrel
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.36, 6), goldArmorMat);
   barrel.rotation.x = Math.PI * 0.5;
   barrel.position.set(0, -0.10, 0.24);
@@ -110,32 +96,174 @@ function buildDroneRig3D(slotIdx = 0) {
     rotors.push(bladeGroup);
   }
 
-  // World-space laser pulse beam (positioned between drone muzzle and target point when firing!)
   const beamGeo = new THREE.CylinderGeometry(0.055, 0.09, 1.0, 6);
   beamGeo.rotateX(Math.PI * 0.5);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: '#FDE047',
-    transparent: true,
-    opacity: 0.9,
-  });
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#FDE047', transparent: true, opacity: 0.9 });
   const beamMesh = new THREE.Mesh(beamGeo, beamMat);
   beamMesh.visible = false;
   beamMesh.userData.skipNormalPass = true;
 
-  const hitFlare = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.26, 0),
-    new THREE.MeshBasicMaterial({ color: '#FEF08A' })
-  );
+  const hitFlare = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: '#FEF08A' }));
   hitFlare.visible = false;
   hitFlare.userData.skipNormalPass = true;
 
-  return {
-    root,
-    bodyGroup,
-    rotors,
-    beamMesh,
-    hitFlare,
-  };
+  return { root, bodyGroup, rotors, beamMesh, hitFlare };
+}
+
+function buildGoldenExcavatorRig3D(slotIdx = 0) {
+  const root = new THREE.Group();
+  root.name = `GoldenExcavator3D_${slotIdx}`;
+  root.visible = false;
+
+  const trackMat = new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.72, metalness: 0.55 });
+  const goldBodyMat = new THREE.MeshStandardMaterial({
+    color: '#F59E0B', emissive: '#92400E', emissiveIntensity: 0.24, roughness: 0.34, metalness: 0.82,
+  });
+  const darkSteelMat = new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.45, metalness: 0.72 });
+  const glassMat = new THREE.MeshBasicMaterial({ color: '#38BDF8' });
+  const tipGlowMat = new THREE.MeshBasicMaterial({ color: '#FEF08A' });
+
+  // Twin voxel caterpillar tracks (+Z is forward!)
+  for (const sx of [-0.46, 0.46]) {
+    const track = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 1.24), trackMat);
+    track.position.set(sx, 0.15, 0);
+    track.castShadow = true;
+    root.add(track);
+  }
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.96), darkSteelMat);
+  chassis.position.set(0, 0.28, 0);
+  root.add(chassis);
+
+  // Turntable Cab + Articulated Hydraulic Breaker Boom
+  const turret = new THREE.Group();
+  turret.position.set(0, 0.38, -0.06);
+  root.add(turret);
+
+  const engineDeck = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.98), goldBodyMat);
+  engineDeck.position.set(0, 0.22, -0.08);
+  engineDeck.castShadow = true;
+  turret.add(engineDeck);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.54), darkSteelMat);
+  cab.position.set(-0.20, 0.58, 0.10);
+  turret.add(cab);
+
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.08), glassMat);
+  windshield.position.set(-0.20, 0.60, 0.36);
+  windshield.userData.skipNormalPass = true;
+  turret.add(windshield);
+
+  // Articulated Hydraulic Boom & Reciprocating Golden Breaker Hammer
+  const boomPivot = new THREE.Group();
+  boomPivot.position.set(0.18, 0.40, 0.28);
+  turret.add(boomPivot);
+
+  const upperBoom = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.92), goldBodyMat);
+  upperBoom.position.set(0, 0.26, 0.36);
+  upperBoom.rotation.x = -0.45;
+  boomPivot.add(upperBoom);
+
+  const hammerSlide = new THREE.Group();
+  hammerSlide.position.set(0, 0.18, 0.86);
+  boomPivot.add(hammerSlide);
+
+  const breakerHousing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.46), darkSteelMat);
+  hammerSlide.add(breakerHousing);
+
+  const drillSpike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), tipGlowMat);
+  drillSpike.rotation.x = Math.PI * 0.5;
+  drillSpike.position.set(0, 0, 0.42);
+  drillSpike.userData.skipNormalPass = true;
+  hammerSlide.add(drillSpike);
+
+  return { root, turret, boomPivot, hammerSlide };
+}
+
+function buildWreckingBallRig3D(slotIdx = 0) {
+  const root = new THREE.Group();
+  root.name = `WreckingBall3D_${slotIdx}`;
+  root.visible = false;
+
+  const ballHead = new THREE.Group();
+  const ironMat = new THREE.MeshStandardMaterial({
+    color: '#1E293B', emissive: '#0F172A', roughness: 0.32, metalness: 0.88,
+  });
+  const spikeMat = new THREE.MeshBasicMaterial({ color: '#FACC15' });
+
+  const sphere = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 1), ironMat);
+  sphere.castShadow = true;
+  ballHead.add(sphere);
+
+  const dirs = [
+    [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
+  ];
+  for (const [dx, dy, dz] of dirs) {
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), spikeMat);
+    sp.position.set(dx * 0.48, dy * 0.48, dz * 0.48);
+    sp.userData.skipNormalPass = true;
+    ballHead.add(sp);
+  }
+  root.add(ballHead);
+
+  const chainLinks = [];
+  const linkMat = new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.35, metalness: 0.85 });
+  for (let c = 0; c < 4; c++) {
+    const lk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.18), linkMat);
+    root.add(lk);
+    chainLinks.push(lk);
+  }
+
+  return { root, ballHead, chainLinks };
+}
+
+function buildOrbitalDragonLaser3D() {
+  const root = new THREE.Group();
+  root.name = 'OrbitalDragonLaserPillar3D';
+  root.visible = false;
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: '#FFFBEB',
+    transparent: true,
+    opacity: 0.96,
+  });
+  const sheathMat = new THREE.MeshBasicMaterial({
+    color: '#FACC15',
+    transparent: true,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const cyanHaloMat = new THREE.MeshBasicMaterial({
+    color: '#38BDF8',
+    transparent: true,
+    opacity: 0.36,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const coreCol = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 28.0, 10), coreMat);
+  coreCol.position.y = 14.0;
+  coreCol.userData.skipNormalPass = true;
+  root.add(coreCol);
+
+  const outerCol = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.45, 28.0, 12), sheathMat);
+  outerCol.position.y = 14.0;
+  outerCol.userData.skipNormalPass = true;
+  root.add(outerCol);
+
+  const groundRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.35, 18), sheathMat);
+  groundRing.rotation.x = -Math.PI * 0.5;
+  groundRing.position.y = 0.08;
+  groundRing.userData.skipNormalPass = true;
+  root.add(groundRing);
+
+  const innerRing = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.1, 12), cyanHaloMat);
+  innerRing.rotation.x = -Math.PI * 0.5;
+  innerRing.position.y = 0.11;
+  innerRing.userData.skipNormalPass = true;
+  root.add(innerRing);
+
+  return { root, coreCol, outerCol, groundRing, innerRing };
 }
 
 export class VoxelRubbleLoot3D {
@@ -162,13 +290,11 @@ export class VoxelRubbleLoot3D {
     this.rubbleMesh.receiveShadow = true;
     this.rubbleMesh.frustumCulled = false;
     this.rubbleMesh.count = 0;
-    // Initialize instanceColor buffer upfront
     for (let i = 0; i < MAX_RUBBLE; i++) {
       this.rubbleMesh.setColorAt(i, RUBBLE_PALETTE[0]);
     }
     if (this.rubbleMesh.instanceColor) this.rubbleMesh.instanceColor.needsUpdate = true;
     this.group.add(this.rubbleMesh);
-
     this.rubbleItems = [];
 
     // 2. Single-DrawCall 3D Gold Bullion Bar Magnet Pool
@@ -187,7 +313,6 @@ export class VoxelRubbleLoot3D {
     this.goldMesh.frustumCulled = false;
     this.goldMesh.count = 0;
     this.group.add(this.goldMesh);
-
     this.goldItems = [];
 
     // 3. Pre-Allocated 3D Autonomous Demolition Drone Fleet (0..6 Drones)
@@ -197,6 +322,26 @@ export class VoxelRubbleLoot3D {
       this.group.add(rig.root, rig.beamMesh, rig.hitFlare);
       this.droneRigs.push(rig);
     }
+
+    // 4. Pre-Allocated 3D Golden Excavators (0..4 Tracked Diggers)
+    this.excavatorRigs = [];
+    for (let e = 0; e < MAX_EXCAVATORS; e++) {
+      const ex = buildGoldenExcavatorRig3D(e);
+      this.group.add(ex.root);
+      this.excavatorRigs.push(ex);
+    }
+
+    // 5. Pre-Allocated 3D Chained Wrecking Balls (0..2 Orbiting Balls)
+    this.wreckingRigs = [];
+    for (let w = 0; w < MAX_WRECKING_BALLS; w++) {
+      const wb = buildWreckingBallRig3D(w);
+      this.group.add(wb.root);
+      this.wreckingRigs.push(wb);
+    }
+
+    // 6. Pre-Allocated 28m 3D Orbital Dragon Laser Pillar
+    this.orbitalLaser = buildOrbitalDragonLaser3D();
+    this.group.add(this.orbitalLaser.root);
   }
 
   attachTo(parentGroup) {
@@ -215,11 +360,11 @@ export class VoxelRubbleLoot3D {
       dr.beamMesh.visible = false;
       dr.hitFlare.visible = false;
     }
+    for (const ex of this.excavatorRigs) ex.root.visible = false;
+    for (const wb of this.wreckingRigs) wb.root.visible = false;
+    this.orbitalLaser.root.visible = false;
   }
 
-  /**
-   * Erupts 3D voxel masonry/glass debris chunks from a damaged floor or collapsing building.
-   */
   spawnRubbleBurst({
     x,
     y,
@@ -234,7 +379,6 @@ export class VoxelRubbleLoot3D {
     const n = Math.min(count, 64);
     for (let i = 0; i < n; i++) {
       if (this.rubbleItems.length >= MAX_RUBBLE) {
-        // Recycle oldest chunk via swap-overwrite
         this.rubbleItems.shift();
       }
       const ang = Math.random() * Math.PI * 2;
@@ -266,9 +410,6 @@ export class VoxelRubbleLoot3D {
     }
   }
 
-  /**
-   * Erupts gleaming 3D Gold Bullion Bars that bounce and vacuum-magnet into the player!
-   */
   spawnGoldFountain({
     x,
     y,
@@ -285,13 +426,11 @@ export class VoxelRubbleLoot3D {
 
     for (let i = 0; i < count; i++) {
       if (this.goldItems.length >= MAX_GOLD_BARS) {
-        // Auto-merge oldest bar's value into the new bar so player NEVER loses a single gold bullion even in 500-bar storms!
         const evicted = this.goldItems.shift();
         remainder += evicted?.value || 0;
       }
       const extra = remainder > 0 ? 1 : 0;
       if (remainder > 0) remainder -= 1;
-      // If we merged evicted bars, pack remaining overflow into the first spawned bar
       const bonusOverflow = (i === count - 1 && remainder > 0) ? remainder : 0;
       if (bonusOverflow > 0) remainder = 0;
 
@@ -318,15 +457,15 @@ export class VoxelRubbleLoot3D {
     }
   }
 
-  /**
-   * Steps 3D rubble physics, 3D gold-bar magnet homing, and syncs GPU InstancedMesh buffers + 3D Drones.
-   */
   updateAndSync({
     dt = 0.016,
     elapsed = 0,
     player = null,
     magnetRadiusPx = 180,
     drones = [],
+    excavators = [],
+    wreckingBalls = [],
+    orbitalStrike = null,
     onCollectGold = null,
   } = {}) {
     const dummy = this._dummy;
@@ -405,7 +544,6 @@ export class VoxelRubbleLoot3D {
       if (gb.magneted && player) {
         const pullSpeed = Math.min(1680, 480 + gb.age * 620 + Math.max(0, magnetRadiusPx - d2D) * 1.6);
         const invD = 1 / Math.max(1, d2D);
-        // Tangential swirl vortex + fierce inward vacuum homing!
         const swirl = d2D > 42 ? 0.22 : 0.0;
         const dirX = dx * invD - (dy * invD) * swirl;
         const dirY = dy * invD + (dx * invD) * swirl;
@@ -441,7 +579,6 @@ export class VoxelRubbleLoot3D {
             gb.vx *= Math.exp(-dt * 9);
             gb.vy *= Math.exp(-dt * 9);
             gb.rotX = 0;
-            // Gentle floating bob while waiting for pickup
             gb.zM = gb.floorZM + 0.14 + Math.sin(elapsed * 5.2 + i) * 0.04;
           }
         }
@@ -516,5 +653,76 @@ export class VoxelRubbleLoot3D {
         rig.hitFlare.visible = false;
       }
     }
+
+    // ==================== 4. SYNC 3D TRACKED GOLDEN EXCAVATORS ====================
+    for (let i = 0; i < MAX_EXCAVATORS; i++) {
+      const exRig = this.excavatorRigs[i];
+      const st = excavators[i];
+      if (!st) {
+        exRig.root.visible = false;
+        continue;
+      }
+      exRig.root.visible = true;
+      exRig.root.position.set(to3D(st.x), st.elevM || 0.04, to3D(st.y));
+      exRig.root.rotation.y = -(st.yaw || 0) + Math.PI * 0.5;
+      // Reciprocating hydraulic jackhammer thrust during strike!
+      const thrust = st.strikeAnim > 0 ? Math.sin((st.strikeAnim / 0.24) * Math.PI) * 0.42 : 0;
+      exRig.boomPivot.rotation.x = thrust * 0.35;
+      exRig.hammerSlide.position.z = 0.86 + thrust;
+    }
+
+    // ==================== 5. SYNC 3D CHAINED WRECKING BALLS ====================
+    for (let i = 0; i < MAX_WRECKING_BALLS; i++) {
+      const wbRig = this.wreckingRigs[i];
+      const st = wreckingBalls[i];
+      if (!st || !player) {
+        wbRig.root.visible = false;
+        continue;
+      }
+      wbRig.root.visible = true;
+      const pXM = to3D(px);
+      const pZM = to3D(py);
+      const bXM = to3D(st.x);
+      const bZM = to3D(st.y);
+      const bYM = (st.elevM || 0) + 0.65;
+      wbRig.ballHead.position.set(bXM, bYM, bZM);
+      wbRig.ballHead.scale.setScalar(st.scale || 1.0);
+      wbRig.ballHead.rotation.y = elapsed * 8.5;
+      wbRig.ballHead.rotation.x = elapsed * 5.2;
+
+      for (let c = 0; c < wbRig.chainLinks.length; c++) {
+        const u = (c + 1) / (wbRig.chainLinks.length + 1);
+        const lk = wbRig.chainLinks[c];
+        lk.position.set(
+          pXM + (bXM - pXM) * u,
+          playerZM * (1 - u) + bYM * u - Math.sin(u * Math.PI) * 0.14,
+          pZM + (bZM - pZM) * u
+        );
+        lk.rotation.y = -(st.angle || 0) + Math.PI * 0.5;
+      }
+    }
+
+    // ==================== 6. SYNC 28m 3D ORBITAL DRAGON LASER PILLAR ====================
+    if (orbitalStrike && orbitalStrike.timer > 0) {
+      const ol = this.orbitalLaser;
+      ol.root.visible = true;
+      ol.root.position.set(to3D(orbitalStrike.x), orbitalStrike.elevM || 0, to3D(orbitalStrike.y));
+      const frac = clamp01(orbitalStrike.timer / Math.max(0.1, orbitalStrike.maxTimer || 0.62));
+      const beamScale = Math.sin(frac * Math.PI);
+      const wScale = Math.max(0.15, beamScale * (orbitalStrike.scale || 1.15));
+      ol.coreCol.scale.set(wScale, 1.0, wScale);
+      ol.outerCol.scale.set(wScale * 1.25, 1.0, wScale * 1.25);
+      const ringExpand = 1.0 + (1.0 - frac) * 1.85;
+      ol.groundRing.scale.setScalar(ringExpand);
+      ol.groundRing.rotation.z = elapsed * 6.0;
+      ol.innerRing.scale.setScalar(0.85 + beamScale * 0.8);
+      ol.innerRing.rotation.z = -elapsed * 9.0;
+    } else {
+      this.orbitalLaser.root.visible = false;
+    }
   }
+}
+
+function clamp01(v) {
+  return v < 0 ? 0 : (v > 1 ? 1 : v);
 }

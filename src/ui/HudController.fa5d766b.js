@@ -1,4 +1,4 @@
-import { svgIcon } from './SvgIcons.048a2706.js';
+import { svgIcon } from './SvgIcons.023c6175.js';
 import { fmtClock } from './EndingProgressStore.cde2c512.js';
 
 export function createHudController({ getSelectedSeriesId }) {
@@ -51,12 +51,17 @@ export function createHudController({ getSelectedSeriesId }) {
 
   const controlsLayer = document.getElementById('controlsLayer');
   const incrementalDock = document.getElementById('incrementalDock');
+  const incBlitzBar = document.getElementById('incBlitzBar');
+  const incBlitzFill = document.getElementById('incBlitzFill');
+  const incBlitzText = document.getElementById('incBlitzText');
   const incGoldIcon = document.getElementById('incGoldIcon');
   const incGoldVal = document.getElementById('incGoldVal');
   const incRateChip = document.getElementById('incRateChip');
   const incTierBadge = document.getElementById('incTierBadge');
   const incRebuildBtn = document.getElementById('incRebuildBtn');
   const incUpgradeGrid = document.getElementById('incUpgradeGrid');
+  const incBlueprintBtn = document.getElementById('incBlueprintBtn');
+  const incRankBtn = document.getElementById('incRankBtn');
   const btnAutoAtk = document.getElementById('btnAutoAtk');
   const btnInteract = document.getElementById('btnInteract');
   const btnSwitchWeapon = document.getElementById('btnSwitchWeapon');
@@ -80,6 +85,7 @@ export function createHudController({ getSelectedSeriesId }) {
 
   // Populate static HUD SVG Icons
   if (incGoldIcon) incGoldIcon.innerHTML = svgIcon('goldBar');
+  if (incRankBtn) incRankBtn.innerHTML = `${svgIcon('leaderboard')} 拆迁五榜`;
   if (radarBtn) radarBtn.innerHTML = svgIcon('radar');
   soundBtn.innerHTML = svgIcon('soundOn');
   pauseBtn.innerHTML = svgIcon('pause');
@@ -229,16 +235,28 @@ export function createHudController({ getSelectedSeriesId }) {
         : `${svgIcon('mount')} 坐骑 <span class="kbd-hint">[F]</span>`;
     }
 
-    // Live Incremental Demolition & Gold Bullion Upgrade Dock Sync
+    // Live Incremental Demolition, Riot Blitz & Blueprint Tech Tree Dock Sync
     if (incrementalDock && h.incrementalHud) {
       const inc = h.incrementalHud;
+      if (incBlitzBar) {
+        const bz = inc.blitz;
+        incBlitzBar.classList.toggle('hidden', !bz);
+        if (bz) {
+          const urgent = bz.timer <= 12;
+          incBlitzBar.classList.toggle('is-urgent', urgent);
+          if (incBlitzFill) incBlitzFill.style.width = `${Math.max(0, Math.min(100, bz.pct))}%`;
+          if (incBlitzText) {
+            incBlitzText.innerHTML = `${svgIcon('timer')} 防暴 ${bz.timer.toFixed(1)}s · 狂拆 ${bz.heatMult.toFixed(1)}x · +${fmtCompactGold(bz.roundGold)}`;
+          }
+        }
+      }
       if (incGoldVal) incGoldVal.textContent = fmtCompactGold(inc.goldBullion);
       if (incRateChip) {
         incRateChip.textContent = inc.incomePerSec > 0 ? `+${fmtCompactGold(inc.incomePerSec)}/s` : `估值 ${inc.valuationMultText}`;
       }
       if (incTierBadge) {
-        incTierBadge.textContent = `${inc.tierTag} ${inc.tierName}`;
-        incTierBadge.style.setProperty('--tier-col', inc.tierColor || '#94A3B8');
+        incTierBadge.textContent = inc.craterNitroActive ? `${inc.tierTag} 氮气+32%` : `${inc.tierTag} ${inc.tierName}`;
+        incTierBadge.style.setProperty('--tier-col', inc.craterNitroActive ? '#38BDF8' : (inc.tierColor || '#94A3B8'));
       }
       if (incRebuildBtn) {
         incRebuildBtn.classList.toggle('hidden', !inc.canRebuild);
@@ -246,6 +264,14 @@ export function createHudController({ getSelectedSeriesId }) {
         incRebuildBtn.innerHTML = inc.prestigeReady
           ? `${svgIcon('rebuild')} 镀金+50%`
           : `${svgIcon('rebuild')} 重建`;
+      }
+      if (incBlueprintBtn) {
+        const bpKey = `${inc.permits}_${inc.canAffordAnyBlueprint ? 1 : 0}`;
+        incBlueprintBtn.classList.toggle('has-affordable', Boolean(inc.canAffordAnyBlueprint));
+        if (incBlueprintBtn.dataset.bpKey !== bpKey) {
+          incBlueprintBtn.dataset.bpKey = bpKey;
+          incBlueprintBtn.innerHTML = `${svgIcon('blueprint')} 蓝图 <span class="kbd-hint">[B]</span> <b>${inc.permits}</b>`;
+        }
       }
       if (incUpgradeGrid && inc.upgrades) {
         const btns = incUpgradeGrid.querySelectorAll('[data-inc-upg]');
@@ -338,6 +364,8 @@ export function createHudController({ getSelectedSeriesId }) {
       incrementalDock,
       incRebuildBtn,
       incUpgradeGrid,
+      incBlueprintBtn,
+      incRankBtn,
       btnAutoAtk,
       btnInteract,
       btnSwitchWeapon,

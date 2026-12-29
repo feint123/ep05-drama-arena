@@ -8,7 +8,7 @@ import {
   PX_PER_UNIT,
   to3DX,
   to3DZ,
-} from './HD2DWorldBuilder3D.0cc6b595.js';
+} from './HD2DWorldBuilder3D.894a6353.js';
 import * as HD2DTexModule from './HD2DTextures.8b95352e.js';
 import * as PixelArtMatModule from './PixelArtMaterial3D.d8230da1.js';
 import * as GrassCrowdModule from './InteractiveGrassAndCrowd3D.ba51f3ce.js';
@@ -22,13 +22,13 @@ import {
   DYNAMIC_3D_LIGHT_COUNT,
   configureLightingForScene,
   syncDynamic3DLights,
-} from './renderer/DynamicLighting3D.bb836dd8.js';
+} from './renderer/DynamicLighting3D.55af9c21.js';
 import {
   syncPlayerAndEnemies,
   syncMounts3D,
   syncTrafficAndRiders3D,
   syncVfx3D,
-} from './renderer/EntityAndVfxSync3D.032acb7d.js';
+} from './renderer/EntityAndVfxSync3D.a70e6018.js';
 import { preloadShanghaiGlbPacks } from './models/BlenderShanghaiLandmarks3D.12ba2820.js';
 
 const RECOVERY_BACKOFF_MS = [480, 1400, 2800, 5000];

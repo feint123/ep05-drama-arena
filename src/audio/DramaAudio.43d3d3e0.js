@@ -981,4 +981,59 @@ export class DramaAudio {
     this._tone('sine', 1180, 340, 0.065, 0.042);
     this._noiseSweep({ kind: 'snap', dur: 0.038, vol: 0.036, filterType: 'highpass', f1: 3600, f2: 1600, q: 1.8 });
   }
+
+  // ==================== STEP 4: ORBITAL DRAGON LASER, DOMINO, WRECKING BALL & BLITZ SFX ====================
+
+  playOrbitalLaser() {
+    this.unlock();
+    if (!this.enabled || !this.ctx) return;
+    // Satellite charge lock whine -> thunderous vertical plasma column drop!
+    this._tone('sine', 640, 2180, 0.14, 0.14);
+    this._fmRing(1320, 1.5, 2.2, 0.34, 0.16, 0.10);
+    this._tone('sine', 180, 24, 0.56, 0.42, 0.11, 0.003);
+    this._tone('sawtooth', 110, 28, 0.48, 0.24, 0.12, 0.005);
+    this._noiseSweep({ kind: 'rumble', dur: 0.62, vol: 0.38, filterType: 'lowpass', f1: 1250, f2: 62, q: 1.5, delay: 0.11 });
+    this._noiseSweep({ kind: 'white', dur: 0.24, vol: 0.22, filterType: 'bandpass', f1: 3400, f2: 880, q: 1.8, delay: 0.11 });
+  }
+
+  playDominoTiltCrash() {
+    this.unlock();
+    if (!this.enabled || !this.ctx) return;
+    this._tone('sawtooth', 96, 38, 0.32, 0.20);
+    this._noiseSweep({ kind: 'rumble', dur: 0.48, vol: 0.34, filterType: 'lowpass', f1: 680, f2: 65, q: 1.4, delay: 0.06 });
+    this._tone('sine', 138, 26, 0.36, 0.36, 0.08);
+  }
+
+  playWreckingBallClang() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (now - (this._lastWreckClangAt || 0) < 0.09) return;
+    this._lastWreckClangAt = now;
+    this._fmRing(420, 2.38, 2.1, 0.14, 0.12, 0, 'triangle');
+    this._tone('sine', 142, 40, 0.11, 0.20);
+    this._noiseSweep({ kind: 'snap', dur: 0.075, vol: 0.16, filterType: 'bandpass', f1: 2100, f2: 720, q: 1.6 });
+  }
+
+  playTimeExtendTick(isBig = false) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (!isBig && now - (this._lastExtendSfxAt || 0) < 0.12) return;
+    this._lastExtendSfxAt = now;
+    const notes = isBig ? [587.33, 739.99, 880.0, 1174.66] : [587.33, 880.0];
+    notes.forEach((f, idx) => {
+      this._tone('triangle', f, f * 1.01, 0.10, isBig ? 0.11 : 0.075, idx * 0.036);
+      if (isBig && idx === notes.length - 1) {
+        this._fmRing(f * 2, 1.5, 1.1, 0.22, 0.09, idx * 0.036);
+      }
+    });
+  }
+
+  playBlueprintStamp() {
+    this.unlock();
+    if (!this.enabled || !this.ctx) return;
+    this.playStampSlam();
+    [293.66, 440.0, 587.33, 880.0].forEach((f, idx) => {
+      this._fmRing(f * 2, 1.5, 1.2, 0.28, 0.095, 0.04 + idx * 0.034);
+    });
+  }
 }

@@ -8,8 +8,8 @@ import {
   SceneTransition,
 } from '../../engine/index.bac09bba.js';
 import { createDramaSpriteBank } from '../render/DramaSprites.2ff0c156.js';
-import { SceneRenderer } from '../render/SceneRenderer.7cf7942a.js';
-import { HD2DRenderer } from '../render3d/HD2DRenderer.3740d634.js';
+import { SceneRenderer } from '../render/SceneRenderer.225e0139.js';
+import { HD2DRenderer } from '../render3d/HD2DRenderer.3c43ab43.js';
 import {
   ARENA_W,
   ARENA_H,
@@ -25,12 +25,12 @@ import {
   damageProp,
   explodeProp,
 } from './PropDestructionSystem.723a0d57.js';
-import { renderDramaFrame } from './DramaWorldRenderer.e7307618.js';
+import { renderDramaFrame } from './DramaWorldRenderer.e3f0bf5e.js';
 import { ImmersiveDirector } from './ImmersiveDirector.c6d2a00b.js';
 import { CinematicChoiceDirector } from './CinematicChoiceDirector.d4684382.js';
 import { FinaleCinematicDirector } from './FinaleCinematicDirector.5d44e669.js';
 import { SeriesGameplayDirector } from './SeriesGameplayDirector.f028bafd.js';
-import { BuildingDestructionSystem } from './BuildingDestructionSystem.9b293916.js';
+import { BuildingDestructionSystem } from './BuildingDestructionSystem.d812a122.js';
 import {
   cyclePlayerWeapon,
   tryPickupNearbyWeapon,
@@ -76,7 +76,7 @@ import {
   stepEngineUpdate,
   updateAmbientTimers,
   emitEngineHud,
-} from './engine/EngineUpdateLoop.4fcd301b.js';
+} from './engine/EngineUpdateLoop.5161a2fd.js';
 
 export class DramaEngine {
   constructor(canvas, opts = {}) {
@@ -368,6 +368,9 @@ export class DramaEngine {
       } else if (!e.altKey && code === 'KeyG') {
         e.preventDefault();
         this.buildingDestruction?.triggerCityPrestigeRebuild();
+      } else if (!e.altKey && code === 'KeyB') {
+        e.preventDefault();
+        this.callbacks?.onOpenBlueprintModal?.('blueprint');
       }
     });
     window.addEventListener('keyup', (e) => {

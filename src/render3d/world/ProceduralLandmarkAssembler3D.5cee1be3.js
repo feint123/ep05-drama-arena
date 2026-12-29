@@ -1,12 +1,14 @@
 /**
- * ProceduralLandmarkAssembler3D — 【云海市 · 黄金湾】确定性种子程序化摩天地标拼装器
+ * ProceduralLandmarkAssembler3D — 【云海市 · 黄金湾】确定性种子 + 转生周目违建加盖程序化摩天地标拼装器
  *
- * 设计目标（衔接第三步增量城市破坏 Jenga 逐层坍塌循环）：
- * 1. 100% 虚构化摩天地标：彻底退役现实地标整块模型，基于 Blender 5.3.1 导出的 `yunhai_megakit.glb.data` 16 件模块化组件
+ * 设计目标（衔接第三步 Jenga 逐层坍塌 & 第四步 转生周目财阀违建拔高循环）：
+ * 1. 100% 虚构化摩天地标：基于 Blender 5.3.1 导出的 `yunhai_megakit.glb.data` 16 件模块化组件
  *    （4 款底座 Podium `H = 3.20m` + 5 款标准层/高价值夹层 Shaft & Belt `H = 2.60m` + 4 款塔冠/Boss 炮塔 Crown + 3 款废墟模块 Rubble）
  *    按 Squirrel3 确定性哈希种子动态拼装 6 座云海市地标巨塔！
- * 2. Jenga 逐层可破坏数据结构：每座组装地标均生成结构化元数据记录 `slices[]`（含独立 `THREE.Group` 节点、`baseYM`、`heightM`、`hpTier`），
- *    供第三步增量破坏系统实现「抽掉中间金库层 -> 上方塔身重力下坠震荡 -> 底部切换废墟弹坑爆出 3D 金条」的高爽感反馈！
+ * 2. 转生周目动态拔高（Chaebol Prestige Overbuild）：
+ *    随着玩家【镀金转生周目 (`cityPrestigeLevel`)】与【违建金库加盖令 (`chaebol_overbuild`)】提升，
+ *    财阀会在下一轮连夜把摩天巨塔从 4~6 层一路违建拔高至 **10~12 层（36m+ 擎天巨塔）**，并大幅加密【悬空黄金金库夹层 (`GoldVault`)】与【护盾腰带 (`ShieldCore`)】！
+ * 3. Jenga 逐层可破坏数据结构：每座组装地标均生成结构化元数据记录 `sliceHolders[]`，支持原位无感热重建 `reconstructYunhaiProceduralLandmarksForPrestige()`！
  */
 
 import * as THREE from '../../../vendor/three.module.76dea815.js';
@@ -18,6 +20,7 @@ import {
 
 const PX_PER_UNIT = 32;
 const to3D = (px) => px / PX_PER_UNIT;
+const STORAGE_KEY = 'ep05_incremental_yunhai_v1';
 
 export const PODIUM_HEIGHT_M = 3.20;
 export const SLICE_HEIGHT_M = 2.60;
@@ -41,6 +44,21 @@ export function squirrel3Hash(position, seed = 2026888) {
   mangled = Math.imul(mangled, 0x1B56C4E9) >>> 0;
   mangled ^= (mangled >>> 8);
   return (mangled >>> 0) / 4294967296;
+}
+
+function readSavedOverbuildParams() {
+  try {
+    if (typeof localStorage === 'undefined') return { prestigeLevel: 0, extraOverbuild: 0 };
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { prestigeLevel: 0, extraOverbuild: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      prestigeLevel: Math.max(0, Math.floor(Number(parsed.cityPrestigeLevel) || 0)),
+      extraOverbuild: Math.max(0, Math.floor(Number(parsed.blueprints?.chaebol_overbuild) || 0)),
+    };
+  } catch {
+    return { prestigeLevel: 0, extraOverbuild: 0 };
+  }
 }
 
 /**
@@ -161,6 +179,7 @@ export const YUNHAI_MEGA_LANDMARK_RECIPES = [
 ];
 
 let _activeProceduralLandmarks = [];
+let _activeLandmarkContext = null;
 
 export function getActiveProceduralLandmarks() {
   return _activeProceduralLandmarks;
@@ -179,24 +198,37 @@ export function getYunhaiMegaLandmarkSpecs() {
 }
 
 /**
- * Deterministically resolves the modular blueprint (`podium` + `slices[]` + `crown`) for a landmark recipe and seed.
+ * Deterministically resolves the modular blueprint (`podium` + `slices[]` + `crown`) for a landmark recipe, seed & prestige cycle!
  */
-export function synthesizeLandmarkModulePlan(recipe, citySeed = 2026888, towerIndex = 0) {
+export function synthesizeLandmarkModulePlan(recipe, citySeed = 2026888, towerIndex = 0, {
+  prestigeLevel = 0,
+  extraOverbuild = 0,
+} = {}) {
+  const effectiveSeed = ((citySeed >>> 0) + Math.imul(prestigeLevel | 0, 7919) + Math.imul(extraOverbuild | 0, 131)) >>> 0;
   const baseIdx = towerIndex * 31 + 7;
-  const r0 = squirrel3Hash(baseIdx, citySeed);
-  const r1 = squirrel3Hash(baseIdx + 1, citySeed);
+  const r0 = squirrel3Hash(baseIdx, effectiveSeed);
+  const r1 = squirrel3Hash(baseIdx + 1, effectiveSeed);
 
   const podiumAsset = recipe.podiumPool[Math.floor(r0 * recipe.podiumPool.length) % recipe.podiumPool.length];
   const span = Math.max(0, (recipe.maxSlices - recipe.minSlices) + 1);
-  const sliceCount = recipe.minSlices + (span > 0 ? Math.floor(r1 * span) % span : 0);
-  const primaryShaft = recipe.shaftPool[Math.floor(squirrel3Hash(baseIdx + 2, citySeed) * recipe.shaftPool.length) % recipe.shaftPool.length];
+  const baseSliceCount = recipe.minSlices + (span > 0 ? Math.floor(r1 * span) % span : 0);
+
+  // Chaebol Prestige Overbuild: add up to +7 extra skyscraper floors (max 12 slices + Podium = ~42m mega-citadel!)
+  const bonusFloors = Math.min(7, Math.ceil(prestigeLevel * 0.9) + extraOverbuild);
+  const sliceCount = Math.min(12, baseSliceCount + bonusFloors);
+
+  const primaryShaft = recipe.shaftPool[Math.floor(squirrel3Hash(baseIdx + 2, effectiveSeed) * recipe.shaftPool.length) % recipe.shaftPool.length];
+  const specialBeltChance = Math.min(0.78, 0.42 + extraOverbuild * 0.10 + prestigeLevel * 0.04);
 
   const sliceAssets = [];
   for (let s = 0; s < sliceCount; s++) {
-    const rs = squirrel3Hash(baseIdx + 10 + s, citySeed);
+    const rs = squirrel3Hash(baseIdx + 10 + s, effectiveSeed);
     if (recipe.forceTwinSkybridge && (s === 1 || s === sliceCount - 2)) {
       sliceAssets.push('Mod_Mega_Shaft_TwinSkybridge');
-    } else if (s > 0 && s < sliceCount - 1 && recipe.specialBelts?.length && (s % 2 === 1 || rs < 0.42)) {
+    } else if (extraOverbuild > 0 && s === Math.floor(sliceCount * 0.5)) {
+      // Guaranteed golden vault floor right in the middle when Chaebol Overbuild Blueprint is active!
+      sliceAssets.push('Mod_Mega_Belt_GoldVault');
+    } else if (s > 0 && s < sliceCount - 1 && recipe.specialBelts?.length && (s % 2 === 1 || rs < specialBeltChance)) {
       const beltIdx = Math.floor(rs * recipe.specialBelts.length) % recipe.specialBelts.length;
       sliceAssets.push(recipe.specialBelts[beltIdx]);
     } else {
@@ -208,22 +240,23 @@ export function synthesizeLandmarkModulePlan(recipe, citySeed = 2026888, towerIn
     podiumAsset,
     sliceAssets,
     crownAsset: recipe.crownAsset,
+    bonusFloors,
     totalHeightM: (PODIUM_HEIGHT_M + sliceAssets.length * SLICE_HEIGHT_M + 4.8) * (recipe.scale || 1.0),
   };
 }
 
-function bindCrownAnimations(crownInstance, animatedNodes, phaseOffset = 0) {
+function bindCrownAnimations(crownInstance, animatedNodes, phaseOffset = 0, landmarkTag = '') {
   if (!crownInstance || !animatedNodes) return;
 
   const astrolabeRing = findSubNodeByPrefix(crownInstance, 'Astrolabe_Ring_Pivot');
   if (astrolabeRing) {
-    animatedNodes.push({ kind: 'spin_y', mesh: astrolabeRing, speed: 0.72, phase: phaseOffset });
+    animatedNodes.push({ kind: 'spin_y', mesh: astrolabeRing, speed: 0.72, phase: phaseOffset, _landmarkTag: landmarkTag });
   }
 
   const minHand = findSubNodeByPrefix(crownInstance, 'ClockHand_Minute');
   const hrHand = findSubNodeByPrefix(crownInstance, 'ClockHand_Hour');
-  if (minHand) animatedNodes.push({ kind: 'clock_hand', mesh: minHand, speed: -0.48 });
-  if (hrHand) animatedNodes.push({ kind: 'clock_hand', mesh: hrHand, speed: -0.04 });
+  if (minHand) animatedNodes.push({ kind: 'clock_hand', mesh: minHand, speed: -0.48, _landmarkTag: landmarkTag });
+  if (hrHand) animatedNodes.push({ kind: 'clock_hand', mesh: hrHand, speed: -0.04, _landmarkTag: landmarkTag });
 
   const turretYaw = findSubNodeByPrefix(crownInstance, 'Turret_Yaw_Pivot');
   if (turretYaw) {
@@ -234,6 +267,7 @@ function bindCrownAnimations(crownInstance, animatedNodes, phaseOffset = 0) {
       amp: 0.52,
       speed: 0.55,
       phase: phaseOffset,
+      _landmarkTag: landmarkTag,
     });
   }
 }
@@ -244,15 +278,20 @@ function bindCrownAnimations(crownInstance, animatedNodes, phaseOffset = 0) {
 export function assembleProceduralMegaLandmark3D(container, recipe, {
   citySeed = 2026888,
   towerIndex = 0,
+  prestigeLevel = 0,
+  extraOverbuild = 0,
   generationId = getShanghaiHydrationGeneration(),
   animatedNodes = null,
 } = {}) {
-  const plan = synthesizeLandmarkModulePlan(recipe, citySeed, towerIndex);
+  const plan = synthesizeLandmarkModulePlan(recipe, citySeed, towerIndex, {
+    prestigeLevel,
+    extraOverbuild,
+  });
   const scale = recipe.scale || 1.0;
 
   const towerRoot = new THREE.Group();
   towerRoot.name = `ProceduralLandmark_${recipe.id}`;
-  towerRoot.userData.dynamicNode = true; // Keep slice hierarchy intact (exempt from static mesh fusion) for Step 3 Jenga destruction!
+  towerRoot.userData.dynamicNode = true;
   towerRoot.position.set(to3D(recipe.x), 0, to3D(recipe.y));
   towerRoot.rotation.y = recipe.rotationY || 0;
   towerRoot.scale.setScalar(scale);
@@ -270,6 +309,7 @@ export function assembleProceduralMegaLandmark3D(container, recipe, {
       castShadow: true,
       receiveShadow: true,
     });
+    if (skywalkHolder) skywalkHolder.userData.dynamicNode = true;
   }
 
   // 2. Modular Podium Base (`y = 0.00m .. 3.20m`)
@@ -304,8 +344,8 @@ export function assembleProceduralMegaLandmark3D(container, recipe, {
       kind: isVault ? 'gold_vault_belt' : isShield ? 'shield_core_belt' : 'tower_shaft',
       baseYM: cursorY,
       heightM: SLICE_HEIGHT_M,
-      hpMultiplier: isShield ? 1.6 : isVault ? 1.35 : 1.0,
-      lootMultiplier: isVault ? 3.5 : 1.0,
+      hpMultiplier: isShield ? 1.65 : isVault ? 1.35 : 1.0,
+      lootMultiplier: isVault ? 4.2 : 1.0,
       holder,
     });
     cursorY += SLICE_HEIGHT_M;
@@ -321,7 +361,7 @@ export function assembleProceduralMegaLandmark3D(container, recipe, {
     castShadow: true,
     receiveShadow: true,
     onHydrated: (inst) => {
-      bindCrownAnimations(inst, animatedNodes, towerIndex * 0.9);
+      bindCrownAnimations(inst, animatedNodes, towerIndex * 0.9, 'yunhai_mega_crown');
     },
   });
 
@@ -356,21 +396,71 @@ export function assembleProceduralMegaLandmark3D(container, recipe, {
  */
 export function buildAllYunhaiProceduralLandmarks3D(container, {
   citySeed = 2026888,
+  prestigeLevel = null,
+  extraOverbuild = null,
   generationId = getShanghaiHydrationGeneration(),
   animatedNodes = null,
 } = {}) {
+  const saved = (prestigeLevel === null || extraOverbuild === null) ? readSavedOverbuildParams() : null;
+  const pLv = prestigeLevel !== null ? prestigeLevel : (saved?.prestigeLevel || 0);
+  const oLv = extraOverbuild !== null ? extraOverbuild : (saved?.extraOverbuild || 0);
+
   const records = [];
   YUNHAI_MEGA_LANDMARK_RECIPES.forEach((recipe, idx) => {
     records.push(assembleProceduralMegaLandmark3D(container, recipe, {
       citySeed,
       towerIndex: idx,
+      prestigeLevel: pLv,
+      extraOverbuild: oLv,
       generationId,
       animatedNodes,
     }));
   });
   _activeProceduralLandmarks = records;
+  _activeLandmarkContext = {
+    container,
+    citySeed,
+    animatedNodes,
+  };
   container.userData.proceduralLandmarks = records;
   return records;
+}
+
+/**
+ * Dynamically reconstructs all 6 procedural mega-landmarks in-place with taller floor stacks & fresh modular combinations
+ * whenever the player triggers a Prestige Rebuild ("城市镀金转生 · 财阀违建加盖")!
+ */
+export function reconstructYunhaiProceduralLandmarksForPrestige({
+  prestigeLevel = 0,
+  extraOverbuild = 0,
+  citySeed = null,
+} = {}) {
+  if (!_activeLandmarkContext?.container || !_activeLandmarkContext.container.parent) {
+    return _activeProceduralLandmarks;
+  }
+  const { container, animatedNodes } = _activeLandmarkContext;
+  const seed = citySeed !== null ? citySeed : (_activeLandmarkContext.citySeed || 2026888);
+
+  // Remove old landmark groups & skywalks cleanly
+  for (const rec of _activeProceduralLandmarks) {
+    if (rec.rootGroup?.parent) rec.rootGroup.parent.remove(rec.rootGroup);
+    if (rec.skywalkHolder?.parent) rec.skywalkHolder.parent.remove(rec.skywalkHolder);
+  }
+  if (Array.isArray(animatedNodes)) {
+    for (let i = animatedNodes.length - 1; i >= 0; i--) {
+      if (animatedNodes[i]?._landmarkTag === 'yunhai_mega_crown') {
+        animatedNodes.splice(i, 1);
+      }
+    }
+  }
+
+  return buildAllYunhaiProceduralLandmarks3D(container, {
+    citySeed: seed,
+    prestigeLevel,
+    extraOverbuild,
+    generationId: getShanghaiHydrationGeneration(),
+    animatedNodes,
+  });
 }
 
 /**

@@ -2,4 +2,4 @@
  * PixelVideoShopLobby — V31 Compatibility Re-Export to True 3D Pixel-Art Soundstage (`LobbyStage3D`)
  * Zero emojis, zero separate 2D canvas loop.
  */
-export { LobbyStage3D as PixelVideoShopLobby } from '../render3d/LobbyStage3D.accb28dc.js';
+export { LobbyStage3D as PixelVideoShopLobby } from '../render3d/LobbyStage3D.a35c3761.js';

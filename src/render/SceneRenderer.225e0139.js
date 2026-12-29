@@ -27,7 +27,7 @@ import { buildEnterableBuildingColliders } from '../render3d/EnterableBuildings3
 import { buildPlateauAndGrottoColliders, resolveArchedBridgeSpec } from '../render3d/MountainPeaks3D.3b4d48d1.js';
 import { synthesizeProceduralBuildingsForBlueprint } from '../render3d/ProceduralWorldPCG.79858876.js';
 import { buildModularInfraColliders } from '../render3d/world/ModularLandmarksAndInfra3D.7b1cdb20.js';
-import { buildBespokeLandmarkColliders } from '../render3d/world/BespokeHeroLandmarks3D.8ad24933.js';
+import { buildBespokeLandmarkColliders } from '../render3d/world/BespokeHeroLandmarks3D.803918bd.js';
 import { buildSelfConsistentShanghaiColliders } from '../render3d/world/ShanghaiSelfConsistentPCG3D.73aa7dc6.js';
 import { sampleShanghaiRiverAt, isPointOnShanghaiCarRoad } from '../data/shanghaiGeography.e518aa23.js';
 import {

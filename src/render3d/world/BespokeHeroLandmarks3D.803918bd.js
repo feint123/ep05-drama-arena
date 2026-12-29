@@ -56,7 +56,7 @@ import { populateSelfConsistentShanghaiProps3D } from './ShanghaiSelfConsistentP
 import {
   getYunhaiMegaLandmarkSpecs,
   buildAllYunhaiProceduralLandmarks3D,
-} from './ProceduralLandmarkAssembler3D.9dc54c08.js';
+} from './ProceduralLandmarkAssembler3D.5cee1be3.js';
 
 const PX_PER_UNIT = 32;
 const to3D = (px) => px / PX_PER_UNIT;
