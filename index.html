@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>像素短剧片场：反杀时刻 · 3D像素短剧动作游戏</title>
-  <link rel="stylesheet" href="./styles.06d81cd1.css" />
+  <link rel="stylesheet" href="./styles.83254022.css" />
 </head>
 <body>
   <div id="app">
@@ -203,9 +203,27 @@
       </div>
     </section>
 
-    <!-- 手机轻量单手/双指操作区 -->
+    <!-- 手机轻量单手/双指操作区 + 左下角增量破拆实时升级坞 -->
     <div id="controlsLayer" class="controls-layer hidden">
-      <span class="fullscreen-drag-hint">全屏拖动走位 / WASD · E拾取 · Tab换武 · F骑乘</span>
+      <aside id="incrementalDock" class="incremental-dock voxel-panel" aria-label="增量破拆升级台">
+        <div class="inc-dock-head">
+          <div class="inc-gold-box" title="拆迁黑卡金砖（破拆建筑与击败反派掉落）">
+            <span id="incGoldIcon" class="inc-gold-ico"></span>
+            <strong id="incGoldVal" class="inc-gold-val">0</strong>
+            <span id="incRateChip" class="inc-rate-chip">+0/s</span>
+          </div>
+          <span id="incTierBadge" class="inc-tier-badge">T1 街铺级</span>
+          <button id="incRebuildBtn" class="inc-rebuild-btn voxel-btn hidden" type="button" title="一键翻新全城废墟（推平>=5栋可永久提升+50%财阀估值，快捷键 G）"></button>
+        </div>
+        <div id="incUpgradeGrid" class="inc-upgrade-grid">
+          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="power" title="提升破拆硬度等级 T1-T6、拆楼伤害与推土机冲撞 (快捷键 1)"></button>
+          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="magnet" title="扩大3D金砖真空磁吸半径与拆楼冲击波范围 (快捷键 2)"></button>
+          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="drones" title="部署3D黑金自动破拆无人机巡航激光拆楼 (快捷键 3)"></button>
+          <button class="inc-upg-btn voxel-btn" type="button" data-inc-upg="valuation" title="指数提升全城房产与反派爆出的金砖估值倍率 (快捷键 4)"></button>
+        </div>
+      </aside>
+
+      <span class="fullscreen-drag-hint">拖动走位怼墙自动拆楼 / WASD · 1-4升级 · G镀金重建</span>
 
       <div class="action-pad">
         <div class="tactical-util-row">
@@ -397,6 +415,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.8e065788.js"></script>
+  <script type="module" src="./src/main.a7fc077a.js"></script>
 </body>
 </html>
