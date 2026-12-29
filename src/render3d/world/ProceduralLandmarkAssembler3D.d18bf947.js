@@ -21,7 +21,7 @@ import { createVolumetricCloudMistTexture } from '../HD2DTextures.8b95352e.js';
 
 const PX_PER_UNIT = 32;
 const to3D = (px) => px / PX_PER_UNIT;
-const STORAGE_KEY = 'ep05_incremental_yunhai_v1';
+const STORAGE_KEY = 'ep05_incremental_yunhai_v2';
 
 export const PODIUM_HEIGHT_M = 3.20;
 export const SLICE_HEIGHT_M = 2.60;

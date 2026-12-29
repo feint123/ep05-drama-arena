@@ -23,11 +23,11 @@ import {
   resolveBigWorldBlueprint,
   resolveDistrictAt,
 } from '../data/worldMaps3D.3daff6cd.js';
-import { buildEnterableBuildingColliders } from '../render3d/EnterableBuildings3D.8b752afd.js';
+import { buildEnterableBuildingColliders } from '../render3d/EnterableBuildings3D.07d9d72e.js';
 import { buildPlateauAndGrottoColliders, resolveArchedBridgeSpec } from '../render3d/MountainPeaks3D.5eb08efc.js';
 import { synthesizeProceduralBuildingsForBlueprint } from '../render3d/ProceduralWorldPCG.1e0901ed.js';
 import { buildModularInfraColliders } from '../render3d/world/ModularLandmarksAndInfra3D.073a3705.js';
-import { buildBespokeLandmarkColliders } from '../render3d/world/BespokeHeroLandmarks3D.1dbb762a.js';
+import { buildBespokeLandmarkColliders } from '../render3d/world/BespokeHeroLandmarks3D.be1c9857.js';
 import { buildSelfConsistentShanghaiColliders } from '../render3d/world/ShanghaiSelfConsistentPCG3D.0e87baca.js';
 import { sampleShanghaiRiverAt, isPointOnShanghaiCarRoad, sampleShanghaiCoastAt } from '../data/shanghaiGeography.3c838d1e.js';
 import {

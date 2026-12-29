@@ -852,6 +852,7 @@ export function executeUltimate(engine) {
   engine.enemyProjectiles = [];
   engine.ordnances = [];
 
+  const ep = engine.episode || {};
   const worldW = engine.scene?.worldW || ARENA_W;
   const worldH = engine.scene?.worldH || ARENA_H;
   const ultDmg = Math.round(195 * p.atkMult * p.ultDmgMult);

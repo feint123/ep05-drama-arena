@@ -64,6 +64,7 @@ export function createHudController() {
   if (incRankBtn) incRankBtn.innerHTML = `${svgIcon('leaderboard')} 排行榜`;
 
   let lastDisplayedGold = -1;
+  let lastPopTs = 0;
   let lastTargetUid = '';
   let ghostPct = 100;
   let lastShearVal = 0;
@@ -120,9 +121,11 @@ export function createHudController() {
         lastDisplayedGold = curGold;
         incGoldVal.textContent = fmtCompactGold(curGold);
         if (gained && hudGoldBox) {
-          hudGoldBox.classList.remove('is-pop');
-          void hudGoldBox.offsetWidth;
-          hudGoldBox.classList.add('is-pop');
+          const nowMs = performance.now();
+          if (nowMs - lastPopTs > 110) {
+            lastPopTs = nowMs;
+            hudGoldBox.classList.add('is-pop');
+          }
         }
       } else if (hudGoldBox && !inc.goldPopActive) {
         hudGoldBox.classList.remove('is-pop');

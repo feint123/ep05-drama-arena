@@ -8,8 +8,8 @@ import {
   SceneTransition,
 } from '../../engine/index.bac09bba.js';
 import { createDramaSpriteBank } from '../render/DramaSprites.2ff0c156.js';
-import { SceneRenderer } from '../render/SceneRenderer.136250c3.js';
-import { HD2DRenderer } from '../render3d/HD2DRenderer.453b708c.js';
+import { SceneRenderer } from '../render/SceneRenderer.5ddb7723.js';
+import { HD2DRenderer } from '../render3d/HD2DRenderer.929181ed.js';
 import {
   ARENA_W,
   ARENA_H,
@@ -20,7 +20,7 @@ import {
   executePlayerAttack,
   executeDashOrParry,
   executeUltimate,
-} from './CombatSystem.c5eb61ca.js';
+} from './CombatSystem.e9223846.js';
 import {
   damageProp,
   explodeProp,
@@ -30,7 +30,7 @@ import { ImmersiveDirector } from './ImmersiveDirector.8bd2bb4d.js';
 import { CinematicChoiceDirector } from './CinematicChoiceDirector.d4684382.js';
 import { FinaleCinematicDirector } from './FinaleCinematicDirector.95114d78.js';
 import { SeriesGameplayDirector } from './SeriesGameplayDirector.8a83a67a.js';
-import { BuildingDestructionSystem } from './BuildingDestructionSystem.bfb1cfbe.js';
+import { BuildingDestructionSystem } from './BuildingDestructionSystem.8f8b5ea8.js';
 import {
   cyclePlayerWeapon,
   tryPickupNearbyWeapon,
@@ -511,19 +511,26 @@ export class DramaEngine {
     const rawDt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
 
-    this._syncSafeAreaAndHudMetrics(rawDt);
-    this.sceneTransition.update(rawDt);
-    if (!this.paused && !this.modalPaused) {
-      const choiceScale = this.choiceDirector?.isActive?.() ? this.choiceDirector.getTimeScale() : 1.0;
-      const finaleScale = this.finaleDirector?.isActive?.() ? this.finaleDirector.getTimeScale() : 1.0;
-      const scale = this.hitStop.step(rawDt) * choiceScale * finaleScale;
-      const dt = rawDt * scale;
-      this._update(dt, rawDt);
-    }
+    try {
+      this._syncSafeAreaAndHudMetrics(rawDt);
+      this.sceneTransition.update(rawDt);
+      if (!this.paused && !this.modalPaused) {
+        const choiceScale = this.choiceDirector?.isActive?.() ? this.choiceDirector.getTimeScale() : 1.0;
+        const finaleScale = this.finaleDirector?.isActive?.() ? this.finaleDirector.getTimeScale() : 1.0;
+        const scale = this.hitStop.step(rawDt) * choiceScale * finaleScale;
+        const dt = rawDt * scale;
+        this._update(dt, rawDt);
+      }
 
-    this._render(rawDt);
-    this._emitHud();
-    this.rafId = requestAnimationFrame((t) => this._loop(t));
+      this._render(rawDt);
+      this._emitHud();
+    } catch (err) {
+      console.error('[DramaEngine] Uncaught frame error recovered:', err);
+    } finally {
+      if (this.running) {
+        this.rafId = requestAnimationFrame((t) => this._loop(t));
+      }
+    }
   }
 
 

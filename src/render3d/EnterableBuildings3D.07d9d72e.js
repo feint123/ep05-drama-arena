@@ -972,14 +972,23 @@ export class EnterableBuildingManager3D {
     const py = engine?.player?.y ?? -9999;
     const lockedTarget = engine?.player?.lockedTarget;
 
-    // 1. Rear-Building Occlusion Cutaway + Seamless In-World Interior Peel + Hit-Shake Feedback
-    const isAerialOverview = Boolean(engine?.hd2d?.debugCameraOverride);
+    // 1. Rear-Building Occlusion Cutaway + Frustum Visibility Culling + Seamless Interior Peel + Hit-Shake
+    const hd = engine?.hd2d;
+    const isAerialOverview = Boolean(hd?.debugCameraOverride) || ((hd?._activeCamHeightM || 24.4) > 38.0);
+    const camX3 = hd?.camTarget ? hd.camTarget.x : to3D(px);
+    const camZ3 = hd?.camTarget ? hd.camTarget.z : to3D(py);
     const isShanghaiSeamless = engine?._sceneBaseId?.() === 'ep01_dragon_king';
     let nextActiveSeamless = null;
 
     for (let i = 0; i < this.buildings.length; i++) {
       const entry = this.buildings[i];
-      if (!entry.root.visible || entry.isCollapsed) continue;
+      const bx3 = entry.baseRootX ?? entry.root.position.x;
+      const bz3 = entry.baseRootZ ?? entry.root.position.z;
+      const inViewWindow = isAerialOverview || (Math.abs(bx3 - camX3) <= 44.0 && Math.abs(bz3 - camZ3) <= 38.0);
+      if (entry.root.visible !== inViewWindow) {
+        entry.root.visible = inViewWindow;
+      }
+      if (!inViewWindow || entry.isCollapsed) continue;
       if (entry.hitShakeTimer > 0) {
         entry.hitShakeTimer = Math.max(0, entry.hitShakeTimer - dt);
         const amp = (entry.hitShakeTimer / 0.22) * 0.09;

@@ -28,8 +28,8 @@ import {
   createVolumetricCloudMistTexture,
 } from './HD2DTextures.8b95352e.js';
 import { pixelMat, getAlphaCutoutDepthMaterial } from './PixelArtMaterial3D.d8230da1.js';
-import { buildCgaModularBuildingGroup } from './EnterableBuildings3D.8b752afd.js';
-import { buildMiniatureYunhaiLandmark3D } from './world/ProceduralLandmarkAssembler3D.e9f6d86e.js';
+import { buildCgaModularBuildingGroup } from './EnterableBuildings3D.07d9d72e.js';
+import { buildMiniatureYunhaiLandmark3D } from './world/ProceduralLandmarkAssembler3D.d18bf947.js';
 import {
   mountShanghaiGlbAsset,
   getShanghaiHydrationGeneration,

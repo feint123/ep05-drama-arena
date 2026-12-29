@@ -18,7 +18,7 @@ import {
   getActiveProceduralLandmarks,
   reconstructYunhaiProceduralLandmarksForPrestige,
   advanceTenThousandSpireWindowVisual,
-} from '../render3d/world/ProceduralLandmarkAssembler3D.e9f6d86e.js';
+} from '../render3d/world/ProceduralLandmarkAssembler3D.d18bf947.js';
 import {
   mountShanghaiGlbAsset,
   getShanghaiHydrationGeneration,

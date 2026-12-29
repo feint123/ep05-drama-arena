@@ -7,7 +7,7 @@
  * 3. 怪谈（ep03_rule_horror）：深渊午夜高反差幽闭暗调（Chiaroscuro Midnight Fog）+ 病态冷青手电/地铁幽光与猩红血字警灯碰撞。
  */
 import * as THREE from '../../../vendor/three.module.76dea815.js';
-import { PX_PER_UNIT, to3DX, to3DZ } from '../HD2DWorldBuilder3D.7d76b5dd.js';
+import { PX_PER_UNIT, to3DX, to3DZ } from '../HD2DWorldBuilder3D.d50a9b93.js';
 import { INTERIOR_CENTER_X, INTERIOR_CENTER_Y } from '../MultiFloorInterior3D.0fc8c2cc.js';
 
 export const DYNAMIC_3D_LIGHT_COUNT = 6;

@@ -23,7 +23,7 @@ import {
   animateCagedCreature3D,
   buildXianxiaTreasure3D,
 } from './PropsAndBeasts3D.4863b0f5.js';
-import { EnterableBuildingManager3D } from './EnterableBuildings3D.8b752afd.js';
+import { EnterableBuildingManager3D } from './EnterableBuildings3D.07d9d72e.js';
 import { InteractiveLitGrass3D } from './InteractiveGrassAndCrowd3D.10724a45.js';
 import { WaterPixelRaytracer3D } from './WaterPixelRaytracer3D.22e8f1d6.js';
 import { MountainPeaks3D, getElevationPxAt } from './MountainPeaks3D.5eb08efc.js';
@@ -46,16 +46,16 @@ import {
   buildSecondaryPixelAmbience,
 } from './world/WorldLandmarksAndHorizons3D.6fbf9303.js';
 import { buildAllModularLandmarksAndInfra3D } from './world/ModularLandmarksAndInfra3D.073a3705.js';
-import { buildBespokeHeroLandmarksAndBorders3D } from './world/BespokeHeroLandmarks3D.1dbb762a.js';
+import { buildBespokeHeroLandmarksAndBorders3D } from './world/BespokeHeroLandmarks3D.be1c9857.js';
 import { buildShanghaiMultiMaterialSurfaces3D } from './world/ShanghaiRoadAndSurfaceBuilder3D.9ff360c8.js';
 import { ShanghaiCoastalOcean3D } from './world/ShanghaiCoastalOcean3D.eedcc777.js';
-import { WorldChunkStreamer3D } from './world/WorldChunkStreamer3D.777964e1.js';
+import { WorldChunkStreamer3D } from './world/WorldChunkStreamer3D.f1264ed5.js';
 import {
   invalidateShanghaiHydrations,
   updateCruiseLedVisuals,
 } from './models/BlenderShanghaiLandmarks3D.a09c58e2.js';
 import { sampleHuangpuCruisePose, sampleShanghaiCoastAt } from '../data/shanghaiGeography.3c838d1e.js';
-import { getYunhaiMegaLandmarkSpecs } from './world/ProceduralLandmarkAssembler3D.e9f6d86e.js';
+import { getYunhaiMegaLandmarkSpecs } from './world/ProceduralLandmarkAssembler3D.d18bf947.js';
 
 export const PX_PER_UNIT = 32;
 

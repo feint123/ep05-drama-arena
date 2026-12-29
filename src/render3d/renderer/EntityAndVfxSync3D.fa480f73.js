@@ -6,10 +6,10 @@ import {
   PX_PER_UNIT,
   to3DX,
   to3DZ,
-} from '../HD2DWorldBuilder3D.7d76b5dd.js';
+} from '../HD2DWorldBuilder3D.d50a9b93.js';
 import { getElevationPxAt } from '../MountainPeaks3D.5eb08efc.js';
 import { buildMount3DGroup, animateMount3DGroup } from '../../game/MountSystem.7f4b7832.js';
-import { buildAuspiciousCloudMesh3D } from '../world/BespokeHeroLandmarks3D.1dbb762a.js';
+import { buildAuspiciousCloudMesh3D } from '../world/BespokeHeroLandmarks3D.be1c9857.js';
 import * as MountBeastRigModule from '../../render/ProceduralPixelMountBeastRig.32e41a14.js';
 
 const _riderSaddleVec = new THREE.Vector3();

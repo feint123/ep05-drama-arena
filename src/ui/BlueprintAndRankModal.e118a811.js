@@ -9,7 +9,7 @@
 
 import { animateOverlayOpen } from '../../engine/index.bac09bba.js';
 import { svgIcon } from './SvgIcons.023c6175.js';
-import { TOY_DEMOLITION_BOARDS } from '../game/BuildingDestructionSystem.bfb1cfbe.js';
+import { TOY_DEMOLITION_BOARDS } from '../game/BuildingDestructionSystem.8f8b5ea8.js';
 
 const YUNHAI_MOCK_RIVALS = {
   1: [

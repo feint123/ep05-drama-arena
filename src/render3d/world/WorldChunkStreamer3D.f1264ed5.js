@@ -18,7 +18,7 @@ import {
   createMetalPixelTexture,
   createBushFoliageTexture,
 } from '../HD2DTextures.8b95352e.js';
-import { buildCgaModularBuildingGroup } from '../EnterableBuildings3D.8b752afd.js';
+import { buildCgaModularBuildingGroup } from '../EnterableBuildings3D.07d9d72e.js';
 import { batchStaticMeshesInGroup } from '../StaticGeometryBatcher3D.a0273846.js';
 
 const PX_PER_UNIT = 32;
