@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>云海天穹：万层拆迁王 · 3D物理破拆增量游戏</title>
-  <link rel="stylesheet" href="./styles.7565259a.css" />
+  <link rel="stylesheet" href="./styles.b5148f40.css" />
 </head>
 <body>
   <div id="app">
@@ -42,6 +42,17 @@
         </div>
       </div>
 
+      <!-- 紧凑拆迁悬赏合约 + 下一步目标指引条 -->
+      <div id="hudGoalStrip" class="hud-goal-strip">
+        <div class="goal-bounty-box">
+          <span id="hudBountyIcon" class="goal-bounty-ico"></span>
+          <span id="hudBountyLabel" class="goal-bounty-lbl">悬赏：夷平 3 栋建筑</span>
+          <span id="hudBountyCount" class="goal-bounty-cnt">0/3</span>
+          <div class="goal-bounty-bar"><div id="hudBountyFill" class="goal-bounty-fill"></div></div>
+        </div>
+        <span id="hudNextGoalHint" class="goal-next-hint">靠近建筑自动破拆吸金</span>
+      </div>
+
       <!-- 动态目标建筑物理断裂 / 10,000层抽层打击进度条（仅靠近或正在破拆建筑时自动浮现） -->
       <div id="targetProgressCard" class="target-progress-card hidden">
         <div id="targetElevBox" class="target-elev-frame" aria-hidden="true"></div>
@@ -76,6 +87,7 @@
         <!-- 顶部情境胶囊行：仅在骑乘载具或达成里程碑后按需显示 -->
         <div id="contextPillRow" class="context-pill-row">
           <button id="btnMount" class="ctx-pill dismount voxel-btn hidden" type="button"></button>
+          <button id="incBuyModeBtn" class="ctx-pill buymode voxel-btn hidden" type="button" title="切换单次升级或一键升满">购买 ×1</button>
           <button id="incRebuildBtn" class="ctx-pill prestige voxel-btn hidden" type="button"></button>
           <button id="incBlueprintBtn" class="ctx-pill blueprint voxel-btn hidden" type="button"></button>
           <button id="incRankBtn" class="ctx-pill rank voxel-btn hidden" type="button"></button>
@@ -196,6 +208,6 @@
   </div>
 
   <script src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
-  <script type="module" src="./src/main.5f7c6a85.js"></script>
+  <script type="module" src="./src/main.cee7bfa4.js"></script>
 </body>
 </html>
